@@ -53,7 +53,7 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <canvas id="hud"></canvas>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / boost · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / boost · <b>C</b> camera · <b>Esc</b> pause</div>
 <div id="big"></div>
 <div id="toast"></div>
 
@@ -61,11 +61,11 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div><h1>Skyline Swing</h1><p class="sub">Swing through a cartoon city. Hold one button and steer with the mouse.</p></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
   <div class="ctrls">
-    <div><b>Mouse</b> steer: you go where you look</div><div><b>Hold left click</b> go: run, then swing by itself</div>
+    <div><b>Mouse</b> steer: the camera follows you by itself</div><div><b>Hold left click</b> go: run, then swing by itself</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go with a boost</div>
     <div><b>Look down</b> in the air to dive</div><div><b>Hit a wall</b> look at it to climb, look away to leap off</div>
   </div>
-  <p class="note">Click a mode to start; the game captures your mouse until you press Esc. Extras: right click zips to where you aim, R restarts.</p>
+  <p class="note">Click a mode to start; the game captures your mouse until you press Esc. Extras: right click zips to where you aim, C switches to mouse-look camera, R restarts.</p>
 </div></div>
 <div class="menu" id="pause"><div class="panel" style="width:min(420px,100%);text-align:center">
   <h1 style="font-size:48px">Paused</h1>
@@ -437,6 +437,9 @@ function pose(dt){const f=POSE[curN]||POSE.idle,tg=f(ph),a=Math.min(1,dt*14);for
 // ---------- player & game state ----------
 const pl={p:[0,0,0],v:[0,0,0],face:0,ground:false,wall:null,web:null,zip:null,climb:0,dive:false,cling:null,lastWall:0};
 let camYaw=0,camPitch=.25,camDist=7,fov=72;
+// camYaw/camPitch = where you steer (mouse). viewYaw/viewPitch = where the camera looks: in auto mode it glides behind your movement by itself.
+let viewYaw=0,viewPitch=.25,camAuto=save.camMode!=='mouse';
+const angD=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,anchor=null,locked=false,lockFailed=false;
 const keys={};let jumpQ=false,goHeld=false,goT=0,webOff=-9;
 // one button does everything: hold left click (or W) to go where you look
@@ -444,7 +447,7 @@ const goOn=()=>goHeld||!!keys.KeyW||!!keys.KeyK;const DIVE_PITCH=.5;
 function startFree(){mode='free';course=null;if(act){const m=act;act=null;resetMis(m)}let best=null,bd=1e9;for(const b of blds)if(b.kind===0&&b.h>35&&b.h<70&&b.x1-b.x0>8&&!inside((b.x0+b.x1)/2,b.h+.5,(b.z0+b.z1)/2)){const d=Math.hypot((b.x0+b.x1)/2-40,(b.z0+b.z1)/2+170);if(d<bd){bd=d;best=b}}
   spawn([(best.x0+best.x1)/2,best.h,(best.z0+best.z1)/2],Math.atan2(SPIRE.x-(best.x0+best.x1)/2,SPIRE.z-(best.z0+best.z1)/2));countdown=0;tRun=0}
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);countdown=3}
-function spawn(p,yaw){pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.face=yaw;camYaw=yaw;camPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+function spawn(p,yaw){pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
 function begin(k){if(!ready)return;$('menu').classList.remove('on');$('result').classList.remove('on');$('pause').classList.remove('on');audioInit();
   if(k==='free')startFree();else startCourse(k);state='play';lock()}
 function lock(){if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
@@ -465,6 +468,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)b
 addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(e.code==='Space'){e.preventDefault();if(pl.web){releaseWeb(true)}else jumpQ=true}
   if(e.code==='KeyE')zip();
+  if(e.code==='KeyC'){camAuto=!camAuto;save.camMode=camAuto?'auto':'mouse';store();toast(camAuto?'Camera: auto follow':'Camera: mouse look')}
   if(e.code==='KeyR')begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -734,9 +738,18 @@ function sweep(o,d,max,r){let best=max;const mx=o[0]+d[0]*max/2,mz=o[2]+d[2]*max
     if(t1<0)return;const t=Math.max(0,t0);if(t<best)best=t});
   if(d[1]<0){const t=(o[1]-r)/(-d[1]);if(t<best)best=Math.max(0,t)}
   return best}
-function camera(dt){const tgt=[pl.p[0],pl.p[1]+1.7,pl.p[2]],sp=len3(...pl.v);
+function followView(dt){const v=pl.v,hs=Math.hypot(v[0],v[2]);
+  if(!camAuto){viewYaw=camYaw;viewPitch=camPitch;return}
+  // yaw: lean toward the direction you're actually moving, so fast swings don't whip the view around
+  const w=pl.cling?0:clamp((hs-4)/18,0,1)*.7,ty=camYaw+angD(Math.atan2(v[0],v[2])-camYaw)*w;
+  viewYaw+=angD(ty-viewYaw)*Math.min(1,dt*(pl.cling?4:2.6));
+  // pitch: a calm, slightly raised view; look down more only while diving or falling fast
+  const fall=Math.atan2(-v[1],Math.max(hs,1));
+  const tp=pl.cling?.05:pl.dive?clamp(.3+fall*.6,.3,1.05):pl.web?.2:clamp(.24+fall*.25,.05,.55);
+  viewPitch+=(tp-viewPitch)*Math.min(1,dt*2.2)}
+function camera(dt){const tgt=[pl.p[0],pl.p[1]+1.7,pl.p[2]],sp=len3(...pl.v);followView(dt);
   camDist=lerp(camDist,6.5+sp*.05,Math.min(1,dt*3));fov=lerp(fov,clamp(70+sp*.3,70,98),Math.min(1,dt*3));
-  const cp=Math.cos(camPitch),f=[Math.sin(camYaw)*cp,-Math.sin(camPitch),Math.cos(camYaw)*cp];
+  const cp=Math.cos(viewPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(viewPitch),Math.cos(viewYaw)*cp];
   const free=Math.max(0,sweep(tgt,[-f[0],-f[1],-f[2]],camDist,CAM_R)-.05);
   camCur=free<camCur?free:lerp(camCur,free,Math.min(1,dt*4));
   camP=[tgt[0]-f[0]*camCur,tgt[1]-f[1]*camCur,tgt[2]-f[2]*camCur];hideHero=camCur<1.1;
@@ -768,7 +781,9 @@ function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(sta
   const sp=len3(...pl.v);
   if(sp>32){hx.strokeStyle=`rgba(255,255,255,${clamp((sp-32)/90,0,.35)})`;hx.lineWidth=1.5;const cx=W/2,cy=H/2;for(let i=0;i<26;i++){const a=(i*2.399+time*.3)%(Math.PI*2),r0=Math.min(W,H)*(.35+((i*37+time*60)%20)/40),r1=r0+30+sp*.8;hx.beginPath();hx.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);hx.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hx.stroke()}}
   if(anchor){const s=proj(anchor);if(s){hx.strokeStyle='#c6ff3d';hx.lineWidth=2.5;hx.shadowColor='#000';hx.shadowBlur=4;hx.beginPath();hx.arc(s[0],s[1],9,0,7);hx.stroke();hx.beginPath();hx.arc(s[0],s[1],2.5,0,7);hx.fillStyle='#c6ff3d';hx.fill();hx.shadowBlur=0}}
-  hx.fillStyle='#ffffffd0';hx.beginPath();hx.arc(W/2,H/2-H*.06,2,0,7);hx.fill();
+  if(camAuto){const cp=Math.cos(camPitch),a=[pl.p[0]+Math.sin(camYaw)*cp*30,pl.p[1]+1.7-Math.sin(camPitch)*30,pl.p[2]+Math.cos(camYaw)*cp*30],s=proj(a);
+    if(s){const dv=camPitch>=DIVE_PITCH&&!pl.ground;hx.strokeStyle=dv?'#ffd84a':'#ffffffd8';hx.lineWidth=2;hx.shadowColor='#000';hx.shadowBlur=4;hx.beginPath();hx.arc(clamp(s[0],20,W-20),clamp(s[1],20,H-20),dv?8:6,0,7);hx.stroke();hx.shadowBlur=0}}
+  else{hx.fillStyle='#ffffffd0';hx.beginPath();hx.arc(W/2,H/2-H*.06,2,0,7);hx.fill()}
   if(course&&ringI<course.pts.length){const c=course.pts[ringI],s=proj(c),m=40;let x,y,off=!s||s[0]<m||s[0]>W-m||s[1]<m||s[1]>H-m;
     if(off){let dx,dy;if(s){dx=s[0]-W/2;dy=s[1]-H/2}else{const r=proj([2*camP[0]-c[0],2*camP[1]-c[1],2*camP[2]-c[2]]);dx=r?W/2-r[0]:0;dy=r?H/2-r[1]:1}
       const a=Math.atan2(dy,dx),k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-3),(H/2-m)/Math.abs(Math.sin(a)||1e-3));x=W/2+Math.cos(a)*k;y=H/2+Math.sin(a)*k;

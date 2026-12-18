@@ -7,11 +7,11 @@ A 3D web-swinging game: swing between skyscrapers, crawl up walls, dive off a gi
 ![The hero swinging on a web line between glass towers](docs/screenshot.jpg)
 
 ## How to play
-- **Mouse:** steer. You go where you look.
+- **Mouse:** steer. The camera follows behind you by itself; a small circle shows where you're heading.
 - **Hold left click:** go. Run, then the hero shoots webs and chains swings by itself.
 - **Let go:** fly off the web. **Look down** in the air to dive.
 - **Hit a wall:** look at it to climb, look away to leap off.
-- **Space** (optional): jump, or let go of a web with a boost and a flip. **Esc** pauses.
+- **Space** (optional): jump, or let go of a web with a boost and a flip. **C** switches to a mouse-look camera. **Esc** pauses.
 
 ## What's in it
 - City missions across four districts: rooftop rescues, thief-drone chases and getaway cars
