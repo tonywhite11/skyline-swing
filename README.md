@@ -15,8 +15,9 @@ A 3D web-swinging game: swing between skyscrapers, crawl up walls, dive off a gi
 
 ## What's in it
 - A city of four districts, each with its own look and landmark: the Beacon, the Clock Tower, the Twins and the Sky Wheel
-- City missions across the districts: rooftop rescues, thief-drone chases and getaway cars
-- Ranks that unlock longer webs, stronger swings, bigger boosts and a higher top speed
+- City missions across the districts: rooftop rescues, thief-drone chases and getaway cars. Finished missions come back as new calls, so there's always a job
+- Sparks ✦ for perfect releases, tokens, missions and course medals, spent in the **Locker** on 10 suits and 6 web colours (some earned by finding every token, winning gold on both courses or finishing every mission)
+- Seven ranks that unlock longer webs, stronger swings, bigger boosts, a higher top speed and bonus sparks
 - 60 rooftop tokens to collect
 - Two timed courses with gold, silver and bronze medals: Skyline Run and The Drop
 

@@ -45,6 +45,16 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .res{font:400 54px 'Russo One',sans-serif;margin:0}
 .medal{display:inline-block;padding:4px 14px;border-radius:999px;font:400 20px 'Russo One',sans-serif;color:#111}
 .note{color:var(--mute);font-size:13px;margin:0}
+#locker{background:linear-gradient(90deg,#0d1020f4 0,#0d1020de 44%,#0d102000 66%);place-items:center start}
+.lockp{width:min(540px,100%)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:50vh;overflow:auto;padding:2px}
+.item{all:unset;cursor:pointer;background:#ffffff12;border:2px solid #ffffff22;border-radius:14px;padding:10px;display:grid;gap:5px}
+.item:hover,.item:focus-visible{border-color:#ffffff88}.item.eq{border-color:var(--lime);background:#c6ff3d1a}.item.lock{opacity:.6}
+.item b{font:400 16px 'Russo One',sans-serif}.item span{font-size:13px;color:var(--mute)}.item span.go{color:#ffd84a;font-weight:800}
+.sw{height:44px;border-radius:10px;box-shadow:inset 0 0 0 2px #ffffff22}
+.tab{all:unset;cursor:pointer;padding:8px 18px;border-radius:99px;background:#ffffff14;font:400 15px 'Russo One',sans-serif}.tab.on{background:var(--lime);color:#111}
+.lk #keys,.lk #speed,.lk .top,.lk #toast{display:none}
+.spk{font:400 24px 'Russo One',sans-serif;color:#ffd84a;text-shadow:0 2px 8px #000a}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -65,14 +75,23 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
     <div><b>Look down</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or look at it to climb</div>
   </div>
+  <div class="row" style="align-items:center"><button class="btn alt" id="lockerBtn">Locker: suits &amp; webs</button><span class="spk" id="menuSparks"></span><span class="note" id="menuGoal"></span></div>
   <p class="note">Click a mode to start; the game captures your mouse until you press Esc. Extras: right click zips to where you aim, C switches to mouse-look camera, R restarts.</p>
+</div></div>
+<div class="menu" id="locker"><div class="panel lockp">
+  <div class="row" style="justify-content:space-between;align-items:center"><h1 style="font-size:46px">Locker</h1><span class="spk" id="lkSparks"></span></div>
+  <div class="row"><button class="tab on" data-t="suits">Suits</button><button class="tab" data-t="webs">Webs</button></div>
+  <div class="items" id="lkItems"></div>
+  <p class="sub" id="lkMsg" style="min-height:1.4em;font-size:15px"></p>
+  <p class="note">Earn sparks ✦ with perfect releases, tokens, missions and course medals. Higher ranks open more suits.</p>
+  <div class="row"><button class="btn" id="lkBack">Back</button></div>
 </div></div>
 <div class="menu" id="pause"><div class="panel" style="width:min(420px,100%);text-align:center">
   <h1 style="font-size:48px">Paused</h1>
   <div class="row" style="justify-content:center"><button class="btn" id="resume">Resume</button><button class="btn alt" id="restart">Restart</button><button class="btn alt" id="toMenu">Menu</button></div>
 </div></div>
 <div class="menu" id="result"><div class="panel" style="width:min(460px,100%);text-align:center">
-  <p class="sub" id="rTitle"></p><p class="res" id="rTime"></p><div id="rMedal"></div><p class="sub" id="rBest"></p>
+  <p class="sub" id="rTitle"></p><p class="res" id="rTime"></p><div id="rMedal"></div><p class="sub" id="rBest"></p><p class="spk" id="rSpk" style="margin:0"></p>
   <div class="row" style="justify-content:center"><button class="btn" id="rAgain">Go again</button><button class="btn alt" id="rMenu">Menu</button></div>
 </div></div>
 
@@ -445,7 +464,7 @@ let mixer=null,A={},handBone=null,clipInfo={};
 const PIV=1.0;   // pivot height (hips) for leaning the whole body
 const J={};
 function buildHero(){const L=(c,r=.42,m=.2)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-  const suit=L(0x1fa0b8,.38,.25),dark=L(0x1d2430,.6,.1),acc=new THREE.MeshStandardMaterial({color:0xff8a2a,emissive:0xff6a10,emissiveIntensity:1.4,roughness:.4}),lens=new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(3.2,4.2,4.6)});
+  const suit=L(0x1fa0b8,.38,.25),dark=L(0x1d2430,.6,.1),acc=new THREE.MeshStandardMaterial({color:0xff8a2a,emissive:0xff6a10,emissiveIntensity:1.4,roughness:.4}),lens=new THREE.MeshBasicMaterial({color:new THREE.Color().setRGB(3.2,4.2,4.6)});HM={suit,dark,acc};
   const mesh=(g,m,par,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;par.add(o);return o};
   const grp=(par,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g};
   const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
@@ -462,7 +481,7 @@ function buildHero(){const L=(c,r=.42,m=.2)=>new THREE.MeshStandardMaterial({col
   const leg=(sx)=>{const t=grp(J.hips,sx*.1,-.04,0);mesh(cap(.075,.28),suit,t,0,-.22,0);const k=grp(t,0,-.45,0);mesh(cap(.065,.28),suit,k,0,-.2,0);
     mesh(new THREE.CylinderGeometry(.075,.07,.2,8),dark,k,0,-.33,0);mesh(new THREE.BoxGeometry(.13,.09,.26),dark,k,0,-.46,.05);return[t,k]};
   [J.lL,J.kL]=leg(1);[J.lR,J.kR]=leg(-1);
-  mixer={update(){}};setA('idle')}
+  mixer={update(){}};setA('idle');applyLook()}
 let curN='',ph=0,ts=1,one=null,swingT=.5;
 function setA(n,o={}){if(curN===n&&!o.restart){if(o.ts!=null)ts=o.ts;return}curN=n;ph=o.t??0;ts=o.ts??1}
 function oneShot(n,dur,o={}){setA(n,{...o,t:0,restart:true});one={n,until:time+dur,min:time+(o.min??dur)}}
@@ -501,7 +520,7 @@ let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,ancho
 const keys={};let jumpQ=false,goHeld=false,goT=0,webOff=-9;
 // one button does everything: hold left click (or W) to go where you look
 const goOn=()=>goHeld||!!keys.KeyW||!!keys.KeyK;const DIVE_PITCH=.5;
-function startFree(){mode='free';zoneCur='Downtown';zoneT=0;course=null;if(act){const m=act;act=null;resetMis(m)}let best=null,bd=1e9;for(const b of blds)if(b.kind===0&&b.h>35&&b.h<70&&b.x1-b.x0>8&&!inside((b.x0+b.x1)/2,b.h+.5,(b.z0+b.z1)/2)){const d=Math.hypot((b.x0+b.x1)/2-40,(b.z0+b.z1)/2+170);if(d<bd){bd=d;best=b}}
+function startFree(){mode='free';MIS.forEach((m,i)=>{if((save.missions||[]).includes(m.id)&&!m.again&&m.backT==null)m.backT=time+12+i*9});zoneCur='Downtown';zoneT=0;course=null;if(act){const m=act;act=null;resetMis(m)}let best=null,bd=1e9;for(const b of blds)if(b.kind===0&&b.h>35&&b.h<70&&b.x1-b.x0>8&&!inside((b.x0+b.x1)/2,b.h+.5,(b.z0+b.z1)/2)){const d=Math.hypot((b.x0+b.x1)/2-40,(b.z0+b.z1)/2+170);if(d<bd){bd=d;best=b}}
   spawn([(best.x0+best.x1)/2,best.h,(best.z0+best.z1)/2],Math.atan2(SPIRE.x-(best.x0+best.x1)/2,SPIRE.z-(best.z0+best.z1)/2));countdown=0;tRun=0}
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);countdown=3}
 function spawn(p,yaw){pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
@@ -514,11 +533,45 @@ function pauseGame(){state='pause';goHeld=false;$('pause').classList.add('on');$
 $('resume').onclick=()=>{$('pause').classList.remove('on');state='play';lock()};
 $('restart').onclick=()=>begin(mode);
 $('toMenu').onclick=showMenu;$('rMenu').onclick=showMenu;$('rAgain').onclick=()=>begin(mode);
-function showMenu(){state='menu';$('pause').classList.remove('on');$('result').classList.remove('on');renderModes();$('menu').classList.add('on')}
+function showMenu(){state='menu';$('pause').classList.remove('on');$('result').classList.remove('on');$('locker').classList.remove('on');document.body.classList.remove('lk');preview=null;applyLook();renderModes();$('menu').classList.add('on')}
+let lkTab='suits',SHOW=null;
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+function swatch(kind,it){if(kind==='suits')return it.prism?'linear-gradient(135deg,#ff5f6d,#ffc371,#6dff8a,#5ff2ff,#b06bff)':`linear-gradient(135deg,${hex(it.c[0])} 0 58%,${hex(it.c[1])} 58% 78%,${hex(it.c[2])} 78%)`;
+  if(it.rainbow)return'linear-gradient(90deg,#ff5f6d,#ffc371,#6dff8a,#5ff2ff,#b06bff)';const c=it.c.map(v=>Math.round(clamp(v/3.6,0,1)*255));return`linear-gradient(90deg,#20263a,rgb(${c}) 30% 70%,#20263a)`}
+function renderLocker(msg){const L=lkTab==='suits'?SUITS:WEBS,eq=lkTab==='suits'?(save.suit||0):(save.web||0);$('lkSparks').textContent=`✦ ${fmtN(save.sparks||0)}`;
+  document.querySelectorAll('#locker .tab').forEach(b=>b.classList.toggle('on',b.dataset.t===lkTab));
+  $('lkItems').innerHTML=L.map((it,i)=>{const o=own(lkTab,i),ok=canGet(it);let st;
+    if(i===eq)st='<span class="go">Wearing</span>';else if(o)st='<span>Owned · click to wear</span>';else if(it.need)st=`<span>${ok?'<b style="font:inherit;color:var(--lime)">Earned!</b> Click to claim':NEED[it.need][0]}</span>`;
+    else if(!ok)st=`<span>Reach rank ${RANKS[it.rank][1]}</span>`;else st=`<span class="go">${fmtN(it.cost)} ✦</span>`;
+    return`<button class="item${i===eq?' eq':''}${!o&&!ok?' lock':''}" data-i="${i}"><div class="sw" style="background:${swatch(lkTab,it)}"></div><b>${it.n}</b>${st}</button>`}).join('');
+  $('lkMsg').textContent=msg||''}
+function lockerPick(i){const kind=lkTab,L=kind==='suits'?SUITS:WEBS,it=L[i];
+  if(!own(kind,i)){if(!canGet(it)){if(kind==='suits'){preview=i;applyLook(i)}renderLocker(it.need?`Trying on ${it.n}: ${NEED[it.need][0].toLowerCase()} to keep it.`:`Trying on ${it.n}: reach rank ${RANKS[it.rank][1]} to buy it.`);return}
+    const cost=it.need?0:it.cost;if((save.sparks||0)<cost){if(kind==='suits'){preview=i;applyLook(i)}renderLocker(`Trying on ${it.n}: ${fmtN(cost-(save.sparks||0))} more ✦ to buy it.`);return}
+    save.sparks=(save.sparks||0)-cost;save[kind]=[...(save[kind]||[0]),i];sfx('fin')}
+  if(kind==='suits')save.suit=i;else save.web=i;store();preview=null;applyLook();renderLocker(`${it.n} ${kind==='suits'?'suit':'web'} on!`)}
+function openLocker(){if(!ready)return;state='locker';document.body.classList.add('lk');$('menu').classList.remove('on');$('locker').classList.add('on');audioInit();
+  pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;pl.ground=true;one=null;setA('idle');renderLocker();$('lkBack').focus()}
+function showSpot(){if(SHOW)return SHOW;let best=null,bd=1e9;for(const b of blds){if(b.kind!==0||b.h<26||b.h>60||b.x1-b.x0<10||b.z1-b.z0<10)continue;const cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;if(inside(cx,b.h+1,cz))continue;
+    const dx=cx-SPIRE.x,dz=cz-SPIRE.z,l=Math.hypot(dx,dz),ux=dx/l,uz=dz/l;let clear=topH(cx,cz)<=b.h+.2;
+    for(let t=4;clear&&t<=70;t+=3)if(topH(cx-ux*t,cz-uz*t)>b.h+(t<30?1:t*.25))clear=false;
+    for(let t=2;clear&&t<=7;t+=1)if(topH(cx+ux*t,cz+uz*t)>b.h+.5)clear=false;
+    if(!clear)continue;const d=Math.abs(l-170);if(d<bd){bd=d;best=b}}
+  if(!best)best=blds.find(b=>b.kind===0&&b.h>20);
+  const cx=(best.x0+best.x1)/2,cz=(best.z0+best.z1)/2,dx=cx-SPIRE.x,dz=cz-SPIRE.z,l=Math.hypot(dx,dz);return SHOW={p:[cx,best.h,cz],d:[dx/l,dz/l]}}
+function lockerCam(){const S_=showSpot(),p=S_.p,d=S_.d,side=[d[1],-d[0]];heroRoot.visible=true;heroRoot.position.set(...p);heroPivot.position.z=0;heroPivot.rotation.x=0;
+  heroRoot.rotation.y=Math.atan2(d[0],d[1])+Math.sin(time*.6)*.55;pl.p=p.slice();
+  cam.position.set(p[0]+d[0]*4.4+side[0]*.3,p[1]+1.6,p[2]+d[1]*4.4+side[1]*.3);cam.lookAt(p[0]+side[0]*SIDE*1.25,p[1]+1.05,p[2]+side[1]*SIDE*1.25);
+  if(cam.fov!==50){cam.fov=50;cam.updateProjectionMatrix()}cam.updateMatrixWorld();VP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);return p}
+let SIDE=-1;
+$('lockerBtn').onclick=openLocker;$('lkBack').onclick=showMenu;
+$('lkItems').addEventListener('click',e=>{const b=e.target.closest('.item');if(b)lockerPick(+b.dataset.i)});
+document.querySelectorAll('#locker .tab').forEach(b=>b.onclick=()=>{lkTab=b.dataset.t;renderLocker()});
 function renderModes(){if(!ready)return;const fmt=t=>t==null?'No time yet':t.toFixed(2)+' s';
   const M_=[['free','City missions',`Swing around the city: rescue people from burning roofs, catch thief drones, stop getaway cars and rank up for new powers. Tokens wait on the rooftops too.`,`${doneN()} / ${MIS.length} missions · ${RANKS[rankOf(save.xp||0)][1]} · ${save.tokens.length} / ${TOK.length} tokens`],
     ['run',COURSES.run.name,COURSES.run.desc,`Best: ${fmt(save.best.run)} · gold under ${COURSES.run.medals[0]} s`],
     ['drop',COURSES.drop.name,COURSES.drop.desc,`Best: ${fmt(save.best.drop)} · gold under ${COURSES.drop.medals[0]} s`]];
+  {$('menuSparks').textContent=`✦ ${fmtN(save.sparks||0)}`;const g=goal();$('menuGoal').textContent=g?(save.sparks>=g.cost?`${g.n} is ready to buy!`:`Next: ${g.n} at ${fmtN(g.cost)} ✦`):'Everything unlocked!'}
   $('modes').innerHTML=M_.map(([k,n,d,s])=>`<button class="mode" data-k="${k}"><h3>${n}</h3><p>${d}</p><span class="st">${s}</span></button>`).join('')}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)begin(b.dataset.k)});
 
@@ -563,7 +616,7 @@ const PERFECT=[.26,.7];const inWindow=()=>{if(!pl.web||pl.v[1]<=0)return false;c
 let combo=0,perfN=0,perfT=-9;
 function releaseWeb(boost,auto){if(!pl.web)return;const perfect=!auto&&inWindow(),early=!auto&&!perfect&&swingPhase()<PERFECT[0];pl.web=null;webOff=time;const v=pl.v;
   if(perfect){combo++;perfN++;perfT=time;const k=PERK.boost+Math.min(combo-1,4)*.03;v[0]*=k;v[2]*=k;v[1]=Math.max(v[1],0)+10;
-    toast(combo>1?`Perfect × ${combo}!`:'Perfect!');shake=Math.max(shake,.55);sfx('boost');oneShot('flip',1.25);if(combo>=3&&combo%3===0)addXP(5)}
+    toast(combo>1?`Perfect × ${combo}!`:'Perfect!');shake=Math.max(shake,.55);addSparks(3+Math.min(combo-1,4)*2);sfx('boost');oneShot('flip',1.25);if(combo>=3&&combo%3===0)addXP(5)}
   else{combo=0;if(auto){v[1]=Math.min(v[1],14)+2}else{if(v[1]>-3){v[0]*=1.04;v[2]*=1.04;v[1]=Math.max(v[1],0)+4}if(boost)toast(early?'Too early: wait for the gold':'Too late',1)}}}
 function zip(){if(state!=='play')return;const cp=Math.cos(camPitch),d=[Math.sin(camYaw)*cp,-Math.sin(camPitch)+.12,Math.cos(camYaw)*cp],l=len3(...d);d[0]/=l;d[1]/=l;d[2]/=l;
   const o=[pl.p[0],pl.p[1]+1.6,pl.p[2]],h=ray(o,d,130);if(!h||h.b.ground){toast('Aim at a building to zip',1);return}
@@ -669,12 +722,37 @@ const SWING_LEAN=.8,WALL_PITCH=0,DIVE_BASE=0;
 // ---------- missions: rooftop rescues, drone chases and getaway cars across four districts ----------
 const DIST=['Harbor','Old Town','Midtown','Uptown'];
 const distOf=(x,z)=>(x<SPIRE.x?0:1)+(z<SPIRE.z?0:2);
-const RANKS=[[0,'Rookie',''],[150,'Swinger','Longer webs'],[400,'Hero','Stronger swings'],[700,'Super Hero','Bigger boosts'],[1100,'Legend','Higher top speed']];
+const RANKS=[[0,'Rookie',''],[150,'Swinger','Longer webs'],[400,'Hero','Stronger swings'],[700,'Super Hero','Bigger boosts'],[1100,'Legend','Higher top speed'],[1700,'Icon','+25% sparks'],[2500,'Myth','+50% sparks']];
+// ---------- rewards: sparks to spend in the Locker on suits and web colours ----------
+const SUITS=[
+  {n:'Teal Classic',c:[0x1fa0b8,0x1d2430,0xff8a2a],cost:0},
+  {n:'Crimson',c:[0xc8283c,0x1a1d26,0xffd23f],cost:300},
+  {n:'Midnight',c:[0x2b3a78,0x0e1120,0x5ff2ff],cost:600},
+  {n:'Jungle',c:[0x2f9e4f,0x1d2a20,0xffe066],cost:900},
+  {n:'Sunset',c:[0xff7a3d,0x3a1f3d,0xffe3a3],cost:1300,rank:1},
+  {n:'Arctic',c:[0xe8f2ff,0x3b4a66,0x4cc9ff],cost:1800,rank:2},
+  {n:'Royal Gold',c:[0xe0b040,0x2a1a3a,0xffffff],cost:2600,rank:3},
+  {n:'Neon',c:[0x1c1c24,0x0a0a0d,0x39ff88],cost:3500,rank:4,glow:3},
+  {n:'Token Hunter',c:[0xffc83d,0x5a3a10,0xff5a1f],need:'tokens'},
+  {n:'Prism',c:[0xffffff,0x202030,0xffffff],need:'gold',prism:1}];
+const WEBS=[{n:'Silver',c:[1.6,1.8,2.2],cost:0},{n:'Gold',c:[3.6,2.5,.6],cost:250},{n:'Cyan',c:[.6,2.6,3.2],cost:400},{n:'Rose',c:[3.2,.8,2.2],cost:600},{n:'Lime',c:[1.6,3.2,.5],cost:800},{n:'Rainbow',need:'missions',rainbow:1}];
+const NEED={tokens:['Find all 60 tokens',()=>save.tokens.length>=TOK.length&&TOK.length>0],gold:['Gold medal on both courses',()=>['run','drop'].every(k=>COURSES[k]&&save.best[k]!=null&&save.best[k]<=COURSES[k].medals[0])],
+  missions:['Finish all 12 missions',()=>MIS.length>0&&doneN()>=MIS.length]};
+const own=(kind,i)=>(save[kind]||[0]).includes(i);
+function canGet(it){return it.need?NEED[it.need][1]():rankOf(save.xp||0)>=(it.rank||0)}
+let HM=null,preview=null,pops=[],lastGoal='';
+function applyLook(si=save.suit||0){if(!HM)return;const S_=SUITS[si];HM.suit.color.set(S_.c[0]);HM.dark.color.set(S_.c[1]);HM.acc.color.set(S_.c[2]);HM.acc.emissive.set(S_.c[2]);HM.acc.emissiveIntensity=S_.glow||1.4;HM.prism=!!S_.prism}
+function webRGB(){const w=WEBS[save.web||0];if(w.rainbow){const c=new THREE.Color().setHSL((time*.25)%1,1,.5);return[c.r*3,c.g*3,c.b*3]}return w.c}
+const fmtN=n=>Math.round(n).toLocaleString('en-US');
+function goal(){let best=null;for(const [kind,L] of [['suits',SUITS],['webs',WEBS]])L.forEach((it,i)=>{if(own(kind,i)||it.need||!canGet(it))return;if(!best||it.cost<best.cost)best={n:it.n+(kind==='webs'?' web':' suit'),cost:it.cost}});return best}
+function addSparks(n,why){const r=rankOf(save.xp||0);n=Math.round(n*(r>=6?1.5:r>=5?1.25:1));const g0=goal(),before=save.sparks||0;save.sparks=before+n;save.earned=(save.earned||0)+n;store();
+  pops.push({t:time,txt:`+${n} ✦${why?'  '+why:''}`});if(pops.length>5)pops.shift();
+  if(g0&&before<g0.cost&&save.sparks>=g0.cost)setTimeout(()=>{toast(`${g0.n} unlocked: wear it from the Locker!`);sfx('fin')},700)}
 let PERK={reach:1,swing:1,boost:1.18,vmax:95};
 const rankOf=xp=>{let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])r=i;return r};
 function applyPerks(){const r=rankOf(save.xp||0);PERK={reach:r>=1?1.22:1,swing:r>=2?1.3:1,boost:r>=3?1.32:1.18,vmax:r>=4?112:95}}
 let bigT=0;function bigMsg(t,d){$('big').textContent=t;bigT=d}
-function addXP(n){const r0=rankOf(save.xp||0);save.xp=(save.xp||0)+n;store();const r1=rankOf(save.xp);applyPerks();if(r1>r0){bigMsg(`Rank up: ${RANKS[r1][1]}!`,2.6);setTimeout(()=>toast(`New power: ${RANKS[r1][2]}`),900);sfx('fin')}}
+function addXP(n){const r0=rankOf(save.xp||0);save.xp=(save.xp||0)+n;store();const r1=rankOf(save.xp);applyPerks();if(r1>r0){bigMsg(`Rank up: ${RANKS[r1][1]}!`,2.6);setTimeout(()=>toast(`New power: ${RANKS[r1][2]}`),900);sfx('fin');addSparks(200,'rank up')}}
 const MCOL={rescue:0x5ff2ff,chase:0xff5fd2,car:0xffb13d,drop:0x6dff8a};
 const MCSS={rescue:'#5ff2ff',chase:'#ff5fd2',car:'#ffb13d',drop:'#6dff8a'};
 const MIS=[];let act=null,actT=0;
@@ -729,20 +807,21 @@ function buildMissions(){const r=mul(4242),rp=a=>a[r()*a.length|0];
   applyPerks()}
 function resetMis(m){if(m.type==='rescue'){m.carry=false;m.civM.position.set(...m.civ);m.civM.rotation.set(0,m.yaw,0);m.civM.visible=!isDone(m);m.ambM.visible=false}
   if(m.type==='car'||m.type==='chase'){m.a=m.n0.slice();m.b=m.n0.slice();m.u=1;m.dir=[0,0];m.p=m.start.slice();m.spin=0;m.mesh.position.set(...m.p);m.mesh.visible=!isDone(m)}}
-const isDone=m=>(save.missions||[]).includes(m.id);
-const doneN=()=>MIS.filter(isDone).length;
+const isDone=m=>(save.missions||[]).includes(m.id)&&!m.again;
+const doneN=()=>MIS.filter(m=>(save.missions||[]).includes(m.id)).length;
 function missionTarget(m){if(m.type==='rescue')return m.carry?[m.amb[0],2,m.amb[2]]:[m.civ[0],m.civ[1]+1,m.civ[2]];return [m.p[0],m.p[1]+1,m.p[2]]}
 function startMis(m,msg){act=m;actT=m.type==='rescue'?90:m.type==='chase'?90:70;toast(msg);sfx('boost')}
 function failMis(msg){const m=act;act=null;toast(msg,1);resetMis(m)}
-function winMis(m,msg){act=null;save.missions=[...(save.missions||[]),m.id];store();const t=missionTarget(m);burst(t,MCSS[m.type],70,18);burst(t,'#ffffff',40,10);sfx('fin');
-  m.beacon.visible=false;bigMsg(msg,2.2);addXP(100);
-  const dd=MIS.filter(q=>q.d===m.d);if(dd.every(isDone))setTimeout(()=>{bigMsg(`${DIST[m.d]} secured!`,2.6);toast(doneN()===MIS.length?'The whole city is safe. You are a legend!':`${doneN()} / ${MIS.length} missions done`)},2300)}
+function winMis(m,msg){act=null;const rep_=(save.missions||[]).includes(m.id);if(!rep_)save.missions=[...(save.missions||[]),m.id];m.again=false;m.backT=time+70+Math.random()*40;store();const t=missionTarget(m);burst(t,MCSS[m.type],70,18);burst(t,'#ffffff',40,10);sfx('fin');
+  m.beacon.visible=false;bigMsg(msg,2.2);addXP(rep_?50:100);addSparks(rep_?60:100,'mission');if(rep_)return;
+  const dd=MIS.filter(q=>q.d===m.d);if(dd.every(isDone))setTimeout(()=>{bigMsg(`${DIST[m.d]} secured!`,2.6);addSparks(250,'district');toast(doneN()===MIS.length?'The whole city is safe. You are a legend!':`${doneN()} / ${MIS.length} missions done`)},2300)}
 // the car drives intersection to intersection, preferring turns that take it away from you
 function carNext(m){const [i,j]=m.b,opts=[];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>N||nj>N)continue;if(di&&!LSET.has(j))continue;if(dj&&!LSET.has(i))continue;if(di===-m.dir[0]&&dj===-m.dir[1]&&(m.dir[0]||m.dir[1]))continue;
     const x=streetC(ni),z=streetC(nj);opts.push([ni,nj,di,dj,Math.hypot(x-pl.p[0],z-pl.p[2])+Math.random()*60])}
   if(!opts.length){m.dir=[-m.dir[0],-m.dir[1]];m.a=m.b;m.b=[i+m.dir[0],j+m.dir[1]];m.u=0;return}
   opts.sort((a,b)=>b[4]-a[4]);const o=act===m?opts[0]:opts[(Math.random()*opts.length)|0];m.a=m.b;m.b=[o[0],o[1]];m.dir=[o[2],o[3]];m.u=0}
-function updMissions(dt){if(!MIS.length)return;const hp=[pl.p[0],pl.p[1]+1,pl.p[2]];
+function updMissions(dt){if(!MIS.length)return;
+  for(const m of MIS)if(!m.again&&m.backT!=null&&time>m.backT&&act!==m&&(save.missions||[]).includes(m.id)){m.again=true;resetMis(m);toast(`New call: ${m.title} in ${DIST[m.d]}`)}const hp=[pl.p[0],pl.p[1]+1,pl.p[2]];
   if(bigT>0){bigT-=dt;if(bigT<=0&&countdown<=0)$('big').textContent=''}
   for(const m of MIS){if(isDone(m))continue;
     if(m.type==='rescue'){if(!m.carry&&Math.hypot(hp[0]-m.civ[0],hp[2]-m.civ[2])<6&&Math.abs(hp[1]-m.civ[1]-1)<4&&(!act||act===m)){m.carry=true;m.ambM.visible=true;startMis(m,'Got them! Get them to the ambulance');burst(hp,'#ffffff',25,8)}
@@ -776,7 +855,7 @@ function missionMarks(){if(!MIS.length)return;
     const lab=act===m?(m.type==='rescue'?(m.carry?`Ambulance ${d} m`:`Civilian ${d} m`):`${m.title} ${d} m`):`${m.title} · ${d} m`;markOn(t,m.type==='rescue'&&m.carry?MCSS.drop:MCSS[m.type],lab,act===m)}
   // rank and XP under the minimap
   const xp=save.xp||0,r=rankOf(xp),nx=RANKS[r+1],y0=16+78*2+22;hx.font="400 15px 'Russo One',sans-serif";hx.textAlign='left';hx.fillStyle='#fff';hx.shadowColor='#000';hx.shadowBlur=6;hx.fillText(`${RANKS[r][1]}`,18,y0);hx.shadowBlur=0;
-  hx.fillStyle='#ffffff26';hx.fillRect(18,y0+8,140,6);hx.fillStyle='#c6ff3d';hx.fillRect(18,y0+8,140*(nx?clamp((xp-RANKS[r][0])/(nx[0]-RANKS[r][0]),0,1):1),6);
+  {const g=goal();hx.font="800 12px Nunito,sans-serif";hx.fillStyle='#ffe9a8';hx.fillText(g?(save.sparks>=g.cost?`Ready: ${g.n} in the Locker`:`Next: ${g.n} · ${fmtN(g.cost-(save.sparks||0))} ✦ to go`):'Everything unlocked!',18,y0+40);hx.font="400 15px 'Russo One',sans-serif"}hx.fillStyle='#ffffff26';hx.fillRect(18,y0+8,140,6);hx.fillStyle='#c6ff3d';hx.fillRect(18,y0+8,140*(nx?clamp((xp-RANKS[r][0])/(nx[0]-RANKS[r][0]),0,1):1),6);
   hx.font='800 11px Nunito,sans-serif';hx.fillStyle='#d6d0e6';hx.fillText(nx?`${xp} / ${nx[0]} XP · next: ${nx[2]}`:`${xp} XP · max rank`,18,y0+28)}
 
 // ---------- update ----------
@@ -793,19 +872,20 @@ function update(dt){time+=dt;
     anchor=pl.web||pl.zip?null:findAnchor();
     const bp=[pl.p[0],pl.p[1]+1,pl.p[2]];
     if(course&&countdown<=0){const c=course.pts[ringI];if(len3(bp[0]-c[0],bp[1]-c[1],bp[2]-c[2])<8.5){ringI++;sfx('ring');if(ringI>=course.pts.length)finish();}}
-    if(mode==='free')for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length} · +10 XP`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10)}}
+    if(mode==='free')for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length}`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10);addSparks(25,'token')}}
     if(mode==='free'&&countdown<=0)updMissions(dt);
     if(mode==='free'){const z=zoneName(pl.p[0],pl.p[2]);if(z!==zoneCur){zoneT+=dt;if(zoneT>1.2){zoneCur=z;zoneT=0;bigMsg(z,1.6)}}else zoneT=0}
     if(wind){const s=len3(...pl.v);wind.g.gain.value=clamp((s-12)/70,0,1)*.22;wind.f.frequency.value=300+s*12}
   }else if(wind)wind.g.gain.value=0;
-  animate(state==='play'||state==='menu'?dt:0);
+  animate(state==='play'||state==='menu'||state==='locker'?dt:0);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0}
 }
 function finish(){state='done';if(document.exitPointerLock)document.exitPointerLock();sfx('fin');const t=tRun,C=course,prev=save.best[C.key];
   if(prev==null||t<prev){save.best[C.key]=t;store()}const md=medalOf(C,t);
   $('rTitle').textContent=C.name+' complete';$('rTime').textContent=t.toFixed(2)+' s';
   $('rMedal').innerHTML=md?`<span class="medal" style="background:${md[1]}">${md[0]} medal</span>`:`<span class="note">Under ${C.medals[2]} s earns bronze</span>`;
-  $('rBest').textContent=prev==null||t<prev?'New personal best!':`Best: ${prev.toFixed(2)} s`;$('result').classList.add('on');$('rAgain').focus()}
+  $('rBest').textContent=prev==null||t<prev?'New personal best!':`Best: ${prev.toFixed(2)} s`;
+  {const k=md?{Gold:150,Silver:90,Bronze:50}[md[0]]:10,b=prev==null||t<prev?40:0;addSparks(k+b);$('rSpk').textContent=`+${fmtN(k+b)} ✦ sparks`+(b?' (with best-time bonus)':'')}$('result').classList.add('on');$('rAgain').focus()}
 
 // ---------- camera (spring arm: sweep a sphere from the hero's head back toward the camera, stop before any building) ----------
 let W=1,H=1,DPR=1;
@@ -887,7 +967,7 @@ function render(dt){
   updateCars(dt);updateTokens();updMissionVis(dt);
   ringMeshes.forEach((m,k)=>{const i=ringI+k;if(!course||i>=course.pts.length){m.visible=false;return}const c=course.pts[i];m.visible=true;m.position.set(...c);m.rotation.set(0,course.yaws[i],0);
     m.material.color.set(k===0?0xffd84a:0x5ff2ff);const s=k===0?1+Math.sin(time*7)*.06:1;m.scale.setScalar(s)});
-  const tgt=pl.web?pl.web.a:pl.zip;webLine.visible=!!tgt;const gold=inWindow();webLine.material.color.setRGB(...(gold?[4,2.6,.5]:[1.6,1.8,2.2]));
+  const tgt=pl.web?pl.web.a:pl.zip;webLine.visible=!!tgt;const gold=inWindow();{const wc=webRGB(),k=gold?1.9:1;webLine.material.color.setRGB(wc[0]*k,wc[1]*k,wc[2]*k)}if(HM&&HM.prism)HM.suit.color.setHSL((time*.12)%1,.75,.55);
   if(tgt){heroRoot.updateMatrixWorld(true);const h=handPos();webLine.position.set(...h);webLine.lookAt(...tgt);webLine.scale.set(gold?2.6:1,gold?2.6:1,len3(tgt[0]-h[0],tgt[1]-h[1],tgt[2]-h[2]))}
   if(wheel){wheel.rotation.x=time*.05;for(const c of wheel.children)if(c.userData.cab)c.rotation.x=-wheel.rotation.x}
   sun.position.set(pl.p[0]+SUN.x*400,pl.p[1]+SUN.y*400,pl.p[2]+SUN.z*400);sun.target.position.set(pl.p[0],pl.p[1],pl.p[2]);
@@ -896,11 +976,12 @@ function render(dt){
 
 // ---------- HUD ----------
 function proj(p){const e=VP.elements,x=e[0]*p[0]+e[4]*p[1]+e[8]*p[2]+e[12],y=e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13],w=e[3]*p[0]+e[7]*p[1]+e[11]*p[2]+e[15];return w<=0?null:[(x/w*.5+.5)*W,(1-(y/w*.5+.5))*H,w]}
-function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(state==='menu')return;
+function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(state==='menu'||state==='locker')return;
   if(speedFX>.05){const n=28,cx=W/2,cy=H/2,R0=Math.hypot(W,H)*.5;hx.save();hx.lineCap='round';for(let i=0;i<n;i++){const a=(i/n)*TAU+Math.sin(i*91.7+Math.floor(time*20)*1.3)*.2,r1=R0*(.55+((i*37+Math.floor(time*24)*13)%17)/17*.3),r2=r1+R0*(.12+.18*speedFX);
     hx.strokeStyle=`rgba(255,255,255,${.22*speedFX})`;hx.lineWidth=1.5+speedFX*1.5;hx.beginPath();hx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);hx.stroke()}hx.restore()}
   const sp=len3(...pl.v);
-  if(sp>32){hx.strokeStyle=`rgba(255,255,255,${clamp((sp-32)/90,0,.35)})`;hx.lineWidth=1.5;const cx=W/2,cy=H/2;for(let i=0;i<26;i++){const a=(i*2.399+time*.3)%(Math.PI*2),r0=Math.min(W,H)*(.35+((i*37+time*60)%20)/40),r1=r0+30+sp*.8;hx.beginPath();hx.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);hx.lineTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hx.stroke()}}
+  {hx.save();hx.textAlign='right';hx.font="400 24px 'Russo One',sans-serif";hx.shadowColor='#000';hx.shadowBlur=8;hx.fillStyle='#ffd84a';hx.fillText(`✦ ${fmtN(save.sparks||0)}`,W-18,36);
+    hx.font="400 17px 'Russo One',sans-serif";pops=pops.filter(p=>time-p.t<1.6);pops.forEach((p,k)=>{const a=(time-p.t)/1.6;hx.globalAlpha=1-a*a;hx.fillText(p.txt,W-18,62+k*22-a*18)});hx.restore()}
   if(pl.web&&state==='play'){const ph=clamp(swingPhase(),-1.1,1.1),w=Math.min(260,W*.5),x0=W/2-w/2,y=H*.76,u=t=>x0+(t+1.1)/2.2*w,g=inWindow();
     hx.fillStyle='#0a0f1ccc';hx.beginPath();hx.roundRect(x0-6,y-9,w+12,18,9);hx.fill();
     hx.fillStyle=g?'#ffd84a':'#ffd84a77';hx.beginPath();hx.roundRect(u(PERFECT[0]),y-6,u(PERFECT[1])-u(PERFECT[0]),12,6);hx.fill();
@@ -939,13 +1020,13 @@ function menuCam(){const a=time*.05;cam.position.set(SPIRE.x+Math.cos(a)*330,150
 
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;adaptRes(Math.min(raw,.2));
-  if(ready){update(dt);if(state==='menu'){menuCam();updateLOD();heroRoot.visible=false;updateCars(dt);sky.position.copy(cam.position);sun.position.set(SPIRE.x+SUN.x*400,SUN.y*400,SPIRE.z+SUN.z*400);sun.target.position.set(SPIRE.x,0,SPIRE.z);speedFX=0;draw()}else{camera(dt);render(dt)}drawHud()}
+  if(ready){update(dt);if(state==='menu'||state==='locker'){let c=[SPIRE.x,0,SPIRE.z];if(state==='locker')c=lockerCam();else{menuCam();heroRoot.visible=false}updateLOD();updateCars(dt);sky.position.copy(cam.position);sky.material.uniforms.uT.value=time;sun.position.set(c[0]+SUN.x*400,c[1]+SUN.y*400,c[2]+SUN.z*400);sun.target.position.set(...c);speedFX=0;draw()}else{camera(dt);render(dt)}drawHud()}
   else{time+=dt;menuCamLoading();draw()}
   if(state!=='play')$('big').textContent='';
   requestAnimationFrame(frame)}
 function menuCamLoading(){cam.position.set(0,60,-200);cam.lookAt(0,40,0);cam.updateMatrixWorld()}
 window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
-  A,setA,heroRoot,get postOn(){return postOn},draw:()=>draw(),set postOn(v){postOn=v},POST,heroPivot,get handBone(){return handBone},SPIRE,THREE,renderer,scene,cam3:cam,placements,TOK,get camYaw(){return camYaw},
+  A,setA,heroRoot,get postOn(){return postOn},get save(){return save},addSparks,openLocker,lockerPick,get SIDE(){return SIDE},set SIDE(v){SIDE=v},draw:()=>draw(),set postOn(v){postOn=v},POST,heroPivot,get handBone(){return handBone},SPIRE,THREE,renderer,scene,cam3:cam,placements,TOK,get camYaw(){return camYaw},
   set dbg(v){dbgCam=v},MIS,update,get act(){return act},get actT(){return actT},updMissions,missionTarget,get save(){return save},physics,aimAt,set goHeld(v){goHeld=v},set freeze(v){freeze=v},get mixer(){return mixer},LINES,streetC,MID,HALF,LMK,inWindow,swingPhase,space(){if(pl.web)releaseWeb(true);else jumpQ=true},perfN:()=>perfN,get combo(){return combo},zoneName};
 requestAnimationFrame(frame);
 </script>
