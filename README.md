@@ -10,13 +10,14 @@ A 3D web-swinging game: swing between skyscrapers, crawl up walls, dive off a gi
 - **Mouse:** steer. The camera follows behind you by itself; a small circle shows where you're heading.
 - **Hold left click:** go. Run, then the hero shoots webs and chains swings by itself.
 - **Let go:** fly off the web. **Look down** in the air to dive.
-- **Hit a wall:** look at it to climb, look away to leap off.
-- **Space** (optional): jump, or let go of a web with a boost and a flip. **C** switches to a mouse-look camera. **Esc** pauses.
+- **Hit a wall:** glancing hits turn into wall-runs, low roofs get vaulted, and looking at a wall climbs it fast and launches you off the top. Look away to leap off.
+- **Space** (optional): jump, or let go of a web while it glows gold for a perfect release. Perfects in a row boost you more each time. **C** switches to a mouse-look camera. **Esc** pauses.
 
 ## What's in it
-- City missions across four districts: rooftop rescues, thief-drone chases and getaway cars
+- A city of four districts, each with its own look and landmark: the Beacon, the Clock Tower, the Twins and the Sky Wheel
+- City missions across the districts: rooftop rescues, thief-drone chases and getaway cars
 - Ranks that unlock longer webs, stronger swings, bigger boosts and a higher top speed
-- 40 rooftop tokens to collect
+- 60 rooftop tokens to collect
 - Two timed courses with gold, silver and bronze medals: Skyline Run and The Drop
 
 ## Saving
