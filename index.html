@@ -431,7 +431,7 @@ function buildHero(){const L=c=>new THREE.MeshLambertMaterial({color:c});
   const mesh=(g,m,par,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;par.add(o);return o};
   const grp=(par,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g};
   const cap=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
-  J.root=grp(heroPivot,0,0,0);J.hips=grp(J.root,0,0,0);mesh(cap(.15,.12).rotateZ(Math.PI/2),dark,J.hips,0,0,0);
+  heroPivot.position.y=PIV;J.root=grp(heroPivot,0,0,0);J.hips=grp(J.root,0,0,0);mesh(cap(.15,.12).rotateZ(Math.PI/2),dark,J.hips,0,0,0);
   J.spine=grp(J.hips,0,.06,0);mesh(cap(.17,.3),suit,J.spine,0,.27,0);mesh(new THREE.BoxGeometry(.3,.05,.2),dark,J.spine,0,.05,0);
   mesh(new THREE.BoxGeometry(.2,.06,.04),acc,J.spine,0,.36,.165).rotation.z=.0;mesh(new THREE.BoxGeometry(.05,.18,.04),acc,J.spine,0,.3,.168);
   for(const sx of [-1,1])mesh(new THREE.SphereGeometry(.09,10,8),dark,J.spine,sx*.2,.47,0);
