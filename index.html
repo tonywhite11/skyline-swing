@@ -111,6 +111,34 @@ body:has(.menu.on) :is(#speed,.top,#toast,#keys,#big){display:none}
 body:has(.menu.on) #lineBtn{display:none}
 .touchFly #lineBtn{bottom:max(90px,calc(80px + env(safe-area-inset-bottom)))}
 @media(max-height:520px){.touchFly #lineBtn{bottom:82px;left:25%}}
+#calls,#debrief{background:linear-gradient(115deg,#050b20ed,#10152e99),linear-gradient(0deg,#090b22bd,transparent);overflow:auto;align-items:safe center}
+#calls .panel,#debrief .panel{width:min(715px,100%);gap:14px;margin:auto}
+#calls h2,#debrief h2{font:italic 400 clamp(27px,5vw,43px)/1 'Russo One',sans-serif;text-transform:uppercase;margin:0}
+.callBar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.callBar button,#calls .btn,#debrief .btn{padding:10px 15px;font-size:15px;min-height:44px}
+#districts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.district{background:#101c38e8;border-radius:16px;border:1px solid #ffffff26;padding:12px}
+.district h3{font:400 18px 'Russo One',sans-serif;margin:0 0 6px;display:flex;justify-content:space-between}
+.district h3 small,#callTotal{color:#ffcd64}
+.job{display:flex;align-items:center;gap:10px;width:100%;padding:9px 6px;min-height:50px;background:none;color:white;text-align:left;font:800 15px Nunito,sans-serif;border:0;border-top:1px solid #ffffff1a;cursor:pointer}
+.job:is(:hover,:focus-visible){background:#293a5d}
+.job b{color:var(--mark);font:400 12px 'Russo One',sans-serif;width:58px}
+.job span{margin-left:auto;color:#8ef1d5;font-size:12px}
+.callNote{margin:0;color:#d2e6ff;font-weight:700;font-size:14px}
+#debrief .panel{width:min(460px,100%);background:#0b152eee;border:1px solid #71eee685;border-radius:20px;padding:24px}
+#dispatchResult{font-size:19px;color:#ffcd64}
+#tether{position:fixed;bottom:10%;left:50%;transform:translateX(-50%);background:#07132ef2;color:white;border:1px solid #8ccad5;border-radius:16px;box-shadow:0 4px 16px #05062188;padding:9px 14px;min-height:65px;width:min(320px,82%);font:800 15px Nunito,sans-serif;touch-action:none;cursor:pointer}
+#allJobs[hidden],#tether[hidden],body:has(.menu.on) #tether{display:none}
+#tether small{display:block;font-size:12px;color:#d3dbff}
+#tether.ready{border-color:#70ffbd;color:#7cfcc5;background:#092e32}
+#pulse{position:relative;height:10px;border-radius:6px;background:#394762;display:block;margin:7px 0 2px}
+#pulse i,#pulse b{position:absolute;display:block;border-radius:4px}
+#pulse i{top:0;height:100%;background:#3ad996}
+#pulse b{background:white;width:5px;height:18px;top:-4px;box-shadow:0 0 5px black}
+.touchFly #tether{bottom:max(86px,calc(80px + env(safe-area-inset-bottom)));width:min(265px,68%);font-size:14px}
+.touchFly:has(#tether:not([hidden])) #speed{bottom:177px}
+@media(max-width:600px){#districts{grid-template-columns:1fr;gap:9px}.district{padding:10px 12px}.job{min-height:46px;padding:7px 3px}#calls{padding:12px;touch-action:pan-y}#calls .panel{gap:10px}.district h3{font-size:16px}#calls .callBar:first-child{position:sticky;top:0;z-index:3;background:#09142af5;border-radius:10px;padding:8px}}
+@media(orientation:landscape) and (max-height:510px){.touchFly #tether{width:225px;left:22%;bottom:82px}.touchFly:has(#tether:not([hidden])) #speed{bottom:90px}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
@@ -123,6 +151,18 @@ body:has(.menu.on) #lineBtn{display:none}
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
+<button id="tether" hidden><span id="castText"></span><span id="pulse"><i></i><b></b></span><small id="castHint"></small></button>
+<div class="menu" id="calls"><div class="panel">
+ <div class="callBar"><h2>City missions</h2><button class="btn alt" id="backHome">Menu</button></div>
+ <div class="callBar"><strong id="callTotal"></strong><button class="btn alt" id="roam">Free roam</button></div>
+ <p class="callNote" id="instructions"></p>
+ <div id="districts"></div>
+</div></div>
+<div class="menu" id="debrief"><div class="panel">
+ <strong id="jobName"></strong><h2 id="jobStatus"></h2>
+ <div id="dispatchResult"></div><p class="callNote" id="jobStats"></p>
+ <div class="callBar"><button class="btn" id="nextJob"></button><button class="btn alt" id="allJobs">Missions</button><button class="btn alt" id="jobMenu">Menu</button></div>
+</div></div>
 <div class="menu on" id="menu"><div class="panel">
   <div class="wordmark"><h1>Skyline <i>Swing</i></h1></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
@@ -144,7 +184,7 @@ body:has(.menu.on) #lineBtn{display:none}
 </div></div>
 <div class="menu" id="pause"><div class="panel" style="width:min(420px,100%);text-align:center">
   <h1 style="font-size:48px">Paused</h1>
-  <div class="row" style="justify-content:center"><button class="btn" id="resume">Resume</button><button class="btn alt" id="restart">Restart</button><button class="btn alt" id="toMenu">Menu</button></div>
+  <div class="row" style="justify-content:center"><button class="btn" id="resume">Resume</button><button class="btn alt" id="restart">Restart</button><button class="btn alt" hidden id="pauseJobs">Missions</button><button class="btn alt" id="toMenu">Menu</button></div>
 </div></div>
 <div class="menu" id="result"><div class="panel" style="width:min(460px,100%);text-align:center">
   <p class="sub" id="rTitle"></p><p class="res" id="rTime"></p><div id="rMedal"></div><p class="sub" id="rBest"></p><p class="spk" id="rSpk" style="margin:0"></p>
@@ -715,7 +755,7 @@ document.body.classList.toggle('touchFly',compactInput.matches);
 compactInput.addEventListener('change',()=>{if(state==='play')pauseGame();document.body.classList.toggle('touchFly',compactInput.matches)});
 let detachUntil=-1,grace=0,jumpBuffer=0,bank=0;
 function requestJump(){
- if(state!=='play'||countdown>0)return;
+ if(state!=='play'||countdown>0||flight)return;
  if(pl.web){releaseWeb(true);return}
  jumpBuffer=.16;jumpQ=true
 }
@@ -742,7 +782,7 @@ $('leap').onpointerdown=e=>{e.preventDefault();takeOver();requestJump()};
 $('dashZip').onpointerdown=()=>zip();
 $('breakFly').onclick=pauseGame;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&touchFly()&&state==='play')pauseGame()});
-function begin(k){if(!ready)return;
+function begin(k){if(!ready)return;clearJob();
   guided=usedGuide=queued=false;bend=stepsRun=0;for(const k in keys)keys[k]=false;camCur=6;camDist=7;fov=70;$('menu').classList.remove('on');$('result').classList.remove('on');$('pause').classList.remove('on');audioInit();
   if(k==='free')startFree();else startCourse(k);state='play';lock()}
 function lock(){if(touchFly())return;if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
@@ -750,9 +790,9 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 document.addEventListener('pointerlockerror',()=>{lockFailed=true});
 function pauseGame(){lookId=null;flyId=null;state='pause';goHeld=false;jumpQ=false;jumpBuffer=0;for(const k in keys)keys[k]=false;$('pause').classList.add('on');$('resume').focus()}
 $('resume').onclick=()=>{$('pause').classList.remove('on');state='play';lock()};
-$('restart').onclick=()=>begin(mode);
+$('restart').onclick=()=>job?dispatch(job.m):begin(mode);
 $('toMenu').onclick=showMenu;$('rMenu').onclick=showMenu;$('rAgain').onclick=()=>begin(mode);
-function showMenu(){guided=false;state='menu';$('pause').classList.remove('on');$('result').classList.remove('on');$('locker').classList.remove('on');document.body.classList.remove('lk');preview=null;applyLook();renderModes();$('menu').classList.add('on')}
+function showMenu(){clearJob();guided=false;state='menu';$('pause').classList.remove('on');$('result').classList.remove('on');$('locker').classList.remove('on');document.body.classList.remove('lk');preview=null;applyLook();renderModes();$('menu').classList.add('on')}
 let lkTab='suits',SHOW=null;
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 function swatch(kind,it){if(kind==='suits')return it.prism?'linear-gradient(135deg,#ff5f6d,#ffc371,#6dff8a,#5ff2ff,#b06bff)':`linear-gradient(135deg,${hex(it.c[0])} 0 58%,${hex(it.c[1])} 58% 78%,${hex(it.c[2])} 78%)`;
@@ -792,15 +832,15 @@ function renderModes(){if(!ready)return;const fmt=t=>t==null?'No time yet':t.toF
     ['drop',COURSES.drop.name,COURSES.drop.desc,`Best: ${fmt(save.best.drop)}${save.best.dropGuide?' · Guide '+fmt(save.best.dropGuide):''} · gold under ${COURSES.drop.medals[0]} s`]];
   {$('menuSparks').textContent=`✦ ${fmtN(save.sparks||0)}`;const g=goal();$('menuGoal').textContent=g?(save.sparks>=g.cost?`${g.n} is ready to buy!`:`Next: ${g.n} at ${fmtN(g.cost)} ✦`):'Everything unlocked!'}
   $('modes').innerHTML=M_.map(([k,n,d,s])=>`<button class="mode" data-k="${k}"><h3>${n}</h3><p>${d}</p><span class="st">${s}</span></button>`).join('')}
-$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)begin(b.dataset.k)});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)b.dataset.k==='free'?board():begin(b.dataset.k)});
 
 addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
-  if(e.code==='KeyF'&&!e.repeat){lineAction();return}
+  if(e.code==='KeyF'&&!e.repeat){job?cast():lineAction();return}
   if(['KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
   if(e.code==='KeyE')zip();
   if(e.code==='KeyC'){camAuto=!camAuto;save.camMode=camAuto?'auto':'mouse';store();toast(camAuto?'Camera: smooth':'Camera: direct')}
-  if(e.code==='KeyR')begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
+  if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===0)goHeld=true;if(e.button===2)zip()});
@@ -844,7 +884,7 @@ function releaseWeb(boost,auto){if(!pl.web)return;const perfect=!auto&&inWindow(
   if(perfect){combo++;perfN++;perfT=time;const k=PERK.boost+Math.min(combo-1,4)*.03;v[0]*=k;v[2]*=k;v[1]=Math.max(v[1],0)+10;
     toast(combo>1?`Perfect × ${combo}!`:'Perfect!');shake=Math.max(shake,.55);addSparks(3+Math.min(combo-1,4)*2);sfx('boost');oneShot('flip',1.25);if(combo>=3&&combo%3===0)addXP(5)}
   else{combo=0;if(auto){v[1]=clamp(v[1],-12,17)}else{if(v[1]>-3){v[0]*=1.04;v[2]*=1.04;v[1]=Math.max(v[1],0)+4}if(boost)toast(early?'Too early: wait for the gold':'Too late',1)}}}
-function zip(){if(state!=='play'||pl.zip)return;takeOver();const cp=Math.cos(camPitch),d=[Math.sin(camYaw)*cp,-Math.sin(camPitch)+.12,Math.cos(camYaw)*cp],l=len3(...d);d[0]/=l;d[1]/=l;d[2]/=l;
+function zip(){if(state!=='play'||pl.zip||flight)return;takeOver();const cp=Math.cos(camPitch),d=[Math.sin(camYaw)*cp,-Math.sin(camPitch)+.12,Math.cos(camYaw)*cp],l=len3(...d);d[0]/=l;d[1]/=l;d[2]/=l;
   const o=[pl.p[0],pl.p[1]+1.6,pl.p[2]],h=ray(o,d,130);if(!h||h.b.ground){
     const a=findAnchor();if(!a){toast('Aim at a building to zip',1);return}
     pl.web=null;pl.cling=null;one=null;pl.zip=a.slice();sfx('web');return
@@ -951,7 +991,8 @@ function animate(dt){if(!mixer||freeze)return;const v=pl.v,sp=Math.hypot(v[0],v[
   prevGround=pl.ground;prevVy=v[1];airT=pl.ground?0:airT+dt;
   const input=goOn()||key('KeyA')||key('KeyS')||key('KeyD');
   if(one&&(time>one.until||(time>one.min&&input&&pl.ground)||pl.web||pl.zip||pl.cling))one=null;
-  if(pl.zip){setA('fly');const d=[pl.zip[0]-pl.p[0],pl.zip[1]-pl.p[1],pl.zip[2]-pl.p[2]];pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*.9+.6}
+  if(flight){setA('fly');pitch=.35}
+  else if(pl.zip){setA('fly');const d=[pl.zip[0]-pl.p[0],pl.zip[1]-pl.p[1],pl.zip[2]-pl.p[2]];pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*.9+.6}
   else if(pl.web){const a=pl.web.a,rx=pl.p[0]-a[0],ry=pl.p[1]+1.5-a[1],rz=pl.p[2]-a[2],fx=Math.sin(pl.face),fz=Math.cos(pl.face);
     const th=Math.atan2(rx*fx+rz*fz,-ry);setA(swingClip);swingT=lerp(swingT,clamp((th+1.2)/2.4,0,1),Math.min(1,dt*8));pitch=-clamp(th,-1.1,1.1)*SWING_LEAN}
   else if(pl.cling){const c=pl.climb;setA(c===0?'walllook':c===2?'wallside':'wallcrawl',{ts:c===1?1.6:c===-1?-1:1});pitch=WALL_PITCH}
@@ -1031,6 +1072,139 @@ function burst(p,col,n,spd){const c=new THREE.Color(col);for(let k=0;k<n;k++){co
   pPos.set([p[0],p[1],p[2]],i*3);pV.set([Math.cos(a)*Math.sqrt(1-e*e)*s,Math.abs(e)*s+4,Math.sin(a)*Math.sqrt(1-e*e)*s],i*3);pCol.set([c.r,c.g,c.b],i*3);pL[i]=1+Math.random()*.6}}
 function updParts(dt){for(let i=0;i<PN;i++){if(pL[i]<=0){pPos[i*3+1]=-999;continue}pL[i]-=dt;pV[i*3+1]-=20*dt;for(let a=0;a<3;a++)pPos[i*3+a]+=pV[i*3+a]*dt}pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true}
 // --- build the twelve missions ---
+// The mission list is keyed by permanent save IDs, independent of spawn order.
+const names=['Pier fire','Lost cargo','Dock runner','Bell tower blaze','Clockwork thief','Alley sprint','High-rise SOS','Signal jammer','Midtown heist','Last rooftop','Midnight courier','Final getaway'];
+let job=null,flight=null,nextJob=null;
+const byId=id=>MIS.find(m=>m.id===id);
+const complete=m=>(save.missions||[]).includes(m.id);
+function clearJob(){
+ if(act){const old=act;act=null;resetMis(old)}
+ if(job){job.m.again=false;resetMis(job.m)}
+ job=flight=null;
+ $('tether').hidden=true;$('pauseJobs').hidden=true;
+ for(const id of ['calls','debrief'])$(id).classList.remove('on');
+ bigT=toastT=0;$('big').textContent='';$('toast').style.opacity=0
+}
+function board(){
+ showMenu();$('menu').classList.remove('on');$('calls').classList.add('on');
+ $('callTotal').textContent=doneN()+' / 12 complete';
+ $('instructions').textContent='Reach the target yourself or '+(touchFly()?'tap the meter':'press F')+' when the white bar hits green for a web boost. Clear a district for 250 bonus sparks. Finish without boosts to earn an Ace badge.';
+ $('districts').innerHTML=DIST.map((district,d)=>{
+   const list=[0,1,2].map(k=>byId(d*3+k));
+   return '<section class="district"><h3>'+district+' <small>'+list.filter(complete).length+'/3</small></h3>'+list.map(m=>{
+     const type={chase:'Drone',rescue:'Rescue',car:'Car'}[m.type];
+     return '<button class="job" data-id="'+m.id+'" style="--mark:'+MCSS[m.type]+'"><b>'+type+'</b>'+names[m.id]+'<span>'+(save.best['job'+m.id]?save.best['job'+m.id].toFixed(1)+' s<br>':'')+(save.best['ace'+m.id]?'Ace / Replay':complete(m)?'✓ Replay':'Play ›')+'</span></button>'
+   }).join('')+'</section>'
+ }).join('');
+ $('calls').scrollTop=0
+}
+$('districts').onclick=e=>{const b=e.target.closest('[data-id]');if(b)dispatch(byId(+b.dataset.id))};
+$('allJobs').onclick=$('pauseJobs').onclick=board;
+$('backHome').onclick=$('jobMenu').onclick=showMenu;
+$('roam').onclick=()=>begin('free');
+$('nextJob').onclick=()=>nextJob?dispatch(nextJob):board();
+function dispatch(m){
+ begin('free');
+ m.again=true;resetMis(m);
+ const rescue=m.type==='rescue',t=missionTarget(m);
+ let origin;
+ if(rescue){
+   // Launch from a separate, unobstructed roof in the same neighborhood.
+   const options=blds.filter(b=>b.kind===0&&b.h>16&&b.h<78&&b.x1-b.x0>7&&b.z1-b.z0>7)
+     .map(b=>[(b.x0+b.x1)/2,b.h,(b.z0+b.z1)/2])
+     .filter(p=>{const d=Math.hypot(p[0]-t[0],p[2]-t[2]);return d>55&&d<140&&!inside(p[0],p[1]+.25,p[2])});
+   options.sort((a,b)=>Math.abs(a[1]-t[1])-Math.abs(b[1]-t[1]));
+   origin=options[0]||pl.p.slice()
+ }else{
+   const [i,j]=m.n0;
+   origin=[streetC(i+(i>MID?-2:2)),0,streetC(j)]
+ }
+ spawn(origin,Math.atan2(t[0]-origin[0],t[2]-origin[2]));
+ const limit=(rescue?85:75)-m.d*7;
+ job={m,limit,xp:save.xp||0,cash:save.sparks||0,elapsed:0,miss:0,shots:0,locks:0,need:rescue?2:2+Math.floor((m.d+(m.type==='car'?1:0))/2),cool:0,phase:0,stun:false};
+ act=m;actT=limit;countdown=2.5;$('pauseJobs').hidden=false;
+ $('big').textContent='3';updateCast();
+}
+function report(m,success,bonus=0){
+ const j=job;
+ state='report';goHeld=false;flight=null;act=null;
+ if(document.pointerLockElement)document.exitPointerLock();
+ $('tether').hidden=true;$('jobName').textContent=DIST[m.d]+' / '+names[m.id];
+ $('jobStatus').textContent=success?(doneN()===12?'City secured!':'Mission clear!'):'Time expired';
+ const key='job'+m.id,old=save.best[key];
+ if(success&&!j.shots){save.best['ace'+m.id]=true;store()}
+ if(success&&(!old||j.elapsed<old)){save.best[key]=j.elapsed;store()}
+ $('dispatchResult').textContent=success?(!j.shots?'Ace!  ':'')+j.elapsed.toFixed(1)+' s  ·  '+(old&&old<=j.elapsed?'Best '+old.toFixed(1)+' s':'Personal best!'):'Try the web boost when the bar hits green.';
+ $('jobStats').textContent=success?(bonus?DIST[m.d]+' secured! +250 district bonus. ':'')+doneN()+'/12 complete · '+j.miss+' missed boost'+(j.miss===1?'':'s')+' · +'+((save.xp||0)-j.xp)+' XP · +'+((save.sparks||0)-j.cash)+' sparks':names[m.id]+' · '+j.miss+' missed boost'+(j.miss===1?'':'s')+'. Your progress is safe.';
+ nextJob=success?Array.from({length:12},(_,i)=>byId((m.id+i+1)%12)).find(q=>!complete(q)):m;
+ $('nextJob').textContent=!success?'Retry':nextJob?'Next mission':'All missions';
+ $('allJobs').hidden=!nextJob;$('debrief').classList.add('on');$('nextJob').focus()
+}
+function gauge(){
+ const j=job,m=j.m;
+ const width=Math.min(.52,.36-.043*m.d+.04*Math.min(4,j.miss));
+ const center=.36+((m.id*7+j.shots*3+(m.carry?5:0))%9)*.04;
+ const pos=1-Math.abs(1-j.phase%2);
+ return {width,center,pos,ready:Math.abs(pos-center)<width/2}
+}
+function updateCast(){
+ const b=$('tether');b.hidden=!job||state!=='play';if(b.hidden)return;
+ const j=job,m=j.m,g=gauge(),moving=m.type!=='rescue';
+ const action=moving?(m.type==='car'?'Web tires':'Jam drone')+' '+j.locks+'/'+j.need:m.carry?'Reach ambulance':'Grab survivor';
+ const busy=flight||j.cool>0||countdown>0;
+ b.classList.toggle('ready',!busy&&g.ready);
+ $('castText').textContent=flight?'Web boost':(touchFly()?'':'F  ·  ')+action;
+ $('castHint').textContent=flight?'Closing in…':j.cool>0?'Miss! -1.5 seconds':(touchFly()?'Tap here':'Press F')+' when the bar hits green';
+ const strip=$('pulse');strip.firstElementChild.style.left=(g.center-g.width/2)*100+'%';
+ strip.firstElementChild.style.width=g.width*100+'%';strip.lastElementChild.style.left=g.pos*100+'%'
+}
+$('tether').onpointerdown=e=>{e.preventDefault();cast()};
+function cast(){
+ if(!job||!act||flight||job.cool>0||state!=='play'||countdown>0)return;
+ const j=job,m=j.m,g=gauge();j.shots++;
+ if(!g.ready){j.miss++;j.cool=.65;actT-=1.5;sfx('thud');return}
+ j.locks++;j.phase=0;
+ if(m.type!=='rescue'){
+   j.stun=j.locks>=j.need;
+   burst(m.p,MCSS[m.type],24,9)
+ }
+ const target=m.type==='rescue'?(m.carry?m.amb:m.civ):m.p;
+ launchArc(target);sfx('web')
+}
+// Compute the required clearance along the whole line. Vertical takeoff and
+// landing allow a low roof to sit next to a much taller one.
+function launchArc(target){
+ const a=pl.p.slice(),b=target.slice(),span=Math.hypot(b[0]-a[0],b[2]-a[2]);
+ let peak=Math.max(a[1],b[1])+Math.min(28,span*.22+5);
+ const n=Math.max(2,Math.ceil(span/1.5));
+ for(let i=0;i<=n;i++){
+   const u=i/n;
+   peak=Math.max(peak,topH(lerp(a[0],b[0],u),lerp(a[2],b[2],u))+5)
+ }
+ const path=[a],rise=peak-a[1],fall=peak-b[1];
+ for(let i=1;i<=80;i++){
+   const t=i/80,u=clamp((t-.24)/.52,0,1),v=u*u*(3-2*u);
+   const y=peak-(t<.5?rise:fall)*Math.pow(2*t-1,4);
+   path.push([lerp(a[0],b[0],v),y,lerp(a[2],b[2],v)])
+ }
+ // Limit travel speed even on long rescues. Reuse the same player and camera.
+ flight={path,i:1,b,anchor:[(a[0]+b[0])/2,peak+13,(a[2]+b[2])/2]};pl.web=pl.zip=pl.cling=pl.vault=one=null;pl.ground=false;
+ pl.dive=false;grace=jumpBuffer=0;jumpQ=false;
+}
+function flyArc(dt){
+ const f=flight,p=pl.p,old=p.slice(),b=f.b;
+ let travel=dt*72;
+ while(travel>0&&f.i<f.path.length){
+   const q=f.path[f.i],d=Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);
+   if(d<=travel){p.splice(0,3,...q);travel-=d;f.i++}
+   else{for(let k=0;k<3;k++)p[k]+=travel*(q[k]-p[k])/d;travel=0}
+ }
+ const dx=b[0]-p[0],dz=b[2]-p[2],h=Math.hypot(dx,dz);
+ if(h>1)camYaw+=angD(Math.atan2(dx,dz)-camYaw)*(1-Math.exp(-dt*6));
+ camPitch=lerp(camPitch,clamp(Math.atan2(p[1]-b[1],h+10),-.27,.94),1-Math.exp(-dt*6));
+ for(let k=0;k<3;k++)pl.v[k]=(p[k]-old[k])/dt;
+ if(f.i===f.path.length){flight=null;pl.v=[0,0,0];webOff=time;collide(0,0,dt)}
+}
 function buildMissions(){const r=mul(4242),rp=a=>a[r()*a.length|0];
   for(let d=0;d<4;d++){const R_=blds.filter(b=>b.kind===0&&b.h>18&&b.h<52&&b.x1-b.x0>7&&b.z1-b.z0>7&&distOf((b.x0+b.x1)/2,(b.z0+b.z1)/2)===d&&Math.hypot((b.x0+b.x1)/2-SPIRE.x,(b.z0+b.z1)/2-SPIRE.z)>100&&!inside((b.x0+b.x1)/2,b.h+.5,(b.z0+b.z1)/2));
     const ctr=b=>[(b.x0+b.x1)/2,b.h,(b.z0+b.z1)/2];
@@ -1056,31 +1230,42 @@ const isDone=m=>(save.missions||[]).includes(m.id)&&!m.again;
 const doneN=()=>MIS.filter(m=>(save.missions||[]).includes(m.id)).length;
 function missionTarget(m){if(m.type==='rescue')return m.carry?[m.amb[0],2,m.amb[2]]:[m.civ[0],m.civ[1]+1,m.civ[2]];return [m.p[0],m.p[1]+1,m.p[2]]}
 function startMis(m,msg){act=m;actT=m.type==='rescue'?90:m.type==='chase'?90:70;toast(msg);sfx('boost')}
-function failMis(msg){const m=act;act=null;toast(msg,1);resetMis(m)}
+function failMis(msg){const m=act;act=null;if(job){report(m,false);return}toast(msg,1);resetMis(m)}
 function winMis(m,msg){act=null;const rep_=(save.missions||[]).includes(m.id);if(!rep_)save.missions=[...(save.missions||[]),m.id];m.again=false;m.backT=time+70+Math.random()*40;store();const t=missionTarget(m);burst(t,MCSS[m.type],70,18);burst(t,'#ffffff',40,10);sfx('fin');
-  m.beacon.visible=false;bigMsg(msg,2.2);addXP(rep_?50:100);addSparks(rep_?60:100,'mission');if(rep_)return;
-  const dd=MIS.filter(q=>q.d===m.d);if(dd.every(isDone))setTimeout(()=>{bigMsg(`${DIST[m.d]} secured!`,2.6);addSparks(250,'district');toast(doneN()===MIS.length?'The whole city is safe. You are a legend!':`${doneN()} / ${MIS.length} missions done`)},2300)}
+  m.beacon.visible=false;
+  if(m.type==='rescue'){m.ambM.visible=false;m.civM.visible=false}
+  bigMsg(msg,2.2);addXP(rep_?50:100);addSparks(rep_?60:100,'mission');
+  const secured=!rep_&&MIS.filter(q=>q.d===m.d).every(complete);
+  if(secured){addSparks(250,'district');bigMsg(DIST[m.d]+' secured!',2.6)}
+  if(job)report(m,true,secured);
+}
 // the car drives intersection to intersection, preferring turns that take it away from you
 function carNext(m){const [i,j]=m.b,opts=[];for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>N||nj>N)continue;if(di&&!LSET.has(j))continue;if(dj&&!LSET.has(i))continue;if(di===-m.dir[0]&&dj===-m.dir[1]&&(m.dir[0]||m.dir[1]))continue;
     const x=streetC(ni),z=streetC(nj);opts.push([ni,nj,di,dj,Math.hypot(x-pl.p[0],z-pl.p[2])+Math.random()*60])}
   if(!opts.length){m.dir=[-m.dir[0],-m.dir[1]];m.a=m.b;m.b=[i+m.dir[0],j+m.dir[1]];m.u=0;return}
   opts.sort((a,b)=>b[4]-a[4]);const o=act===m?opts[0]:opts[(Math.random()*opts.length)|0];m.a=m.b;m.b=[o[0],o[1]];m.dir=[o[2],o[3]];m.u=0}
 function updMissions(dt){if(!MIS.length)return;
-  for(const m of MIS)if(!m.again&&m.backT!=null&&time>m.backT&&act!==m&&(save.missions||[]).includes(m.id)){m.again=true;resetMis(m);toast(`New call: ${m.title} in ${DIST[m.d]}`)}const hp=[pl.p[0],pl.p[1]+1,pl.p[2]];
+  if(job){
+    job.elapsed+=dt;job.cool=Math.max(0,job.cool-dt);
+    if(!flight&&!job.cool)job.phase+=dt*(.61+.065*job.m.d+(job.m.type==='chase'?.065*job.locks:0));
+  }
+  for(const m of MIS)if(!job&&!m.again&&m.backT!=null&&time>m.backT&&act!==m&&(save.missions||[]).includes(m.id)){m.again=true;resetMis(m);toast(`New call: ${m.title} in ${DIST[m.d]}`)}const hp=[pl.p[0],pl.p[1]+1,pl.p[2]];
   if(bigT>0){bigT-=dt;if(bigT<=0&&countdown<=0)$('big').textContent=''}
-  for(const m of MIS){if(isDone(m))continue;
-    if(m.type==='rescue'){if(!m.carry&&Math.hypot(hp[0]-m.civ[0],hp[2]-m.civ[2])<6&&Math.abs(hp[1]-m.civ[1]-1)<4&&(!act||act===m)){m.carry=true;m.ambM.visible=true;startMis(m,'Got them! Get them to the ambulance');burst(hp,'#ffffff',25,8)}
+  for(const m of MIS){if(isDone(m)||(job&&job.m!==m))continue;
+    if(m.type==='rescue'){if(!m.carry&&Math.hypot(hp[0]-m.civ[0],hp[2]-m.civ[2])<6&&Math.abs(hp[1]-m.civ[1]-1)<4&&(!act||act===m)){m.carry=true;m.ambM.visible=true;
+        if(job){if(flight)pl.v=[0,0,0];flight=null;job.phase=0;toast('Safe! Now reach the green ambulance');sfx('boost')}
+        else startMis(m,'Got them! Get them to the ambulance');burst(hp,'#ffffff',25,8)}
       if(m.carry&&Math.hypot(hp[0]-m.amb[0],hp[2]-m.amb[2])<8&&pl.p[1]<5)winMis(m,'Rescued!')}
     else{const dist=len3(hp[0]-m.p[0],hp[1]-m.p[1],hp[2]-m.p[2]);
       if(!act&&dist<(m.type==='car'?45:50))startMis(m,m.type==='car'?'Getaway car! Catch it':'Thief drone! Catch it');
       if(act===m){const hd=Math.hypot(hp[0]-m.p[0],hp[2]-m.p[2]);if(m.type==='chase'?dist<7.5:(hd<5.5&&pl.p[1]<6)){if(m.type==='car'){m.spin=1}winMis(m,m.type==='car'?'Car stopped!':'Drone caught!');continue}}
-      if(act===m){const ch=m.type==='chase',sp=ch?(dist<26?24:dist>70?12:18):(dist<22?29:dist>85?16:23);const A_=[streetC(m.a[0]),streetC(m.a[1])],B_=[streetC(m.b[0]),streetC(m.b[1])],L=Math.hypot(B_[0]-A_[0],B_[1]-A_[1])||1;
-        m.u+=sp*dt/L;const al=ch?16+5*Math.sin(time*.9+m.d):0;if(m.u>=1){m.p=[B_[0],al,B_[1]];carNext(m)}else m.p=[lerp(A_[0],B_[0],m.u),al,lerp(A_[1],B_[1],m.u)]}}}
+      if(act===m&&!job?.stun){const ch=m.type==='chase',sp=ch?(dist<26?24:dist>70?12:18):(dist<22?29:dist>85?16:23);const A_=[streetC(m.a[0]),streetC(m.a[1])],B_=[streetC(m.b[0]),streetC(m.b[1])],L=Math.hypot(B_[0]-A_[0],B_[1]-A_[1])||1;
+        m.u+=sp*dt/L*(job&&!ch?1-.12*job.locks:1);const al=ch?16+5*Math.sin(time*.9+m.d):0;if(m.u>=1){m.p=[B_[0],al,B_[1]];carNext(m)}else m.p=[lerp(A_[0],B_[0],m.u),al,lerp(A_[1],B_[1],m.u)]}}}
   if(act){actT-=dt;if(actT<=0)failMis(act.type==='rescue'?'Too slow. They went back to the roof, try again':act.type==='car'?'The car got away. Try again':'The drone got away. Try again')}}
 function updMissionVis(dt){if(!MIS.length)return;updParts(dt);
   for(const m of MIS){const done=isDone(m),tgt=missionTarget(m);m.beacon.visible=!done&&(!act||act===m);
     if(m.beacon.visible){const far=Math.hypot(tgt[0]-pl.p[0],tgt[2]-pl.p[2]);m.beacon.position.set(tgt[0],tgt[1]-1,tgt[2]);m.beacon.scale.set(1+far/250,act===m?60:260,1+far/250);m.beacon.material.opacity=clamp(far/120,.12,.38);m.beacon.material.color.set(m.type==='rescue'&&m.carry?MCOL.drop:MCOL[m.type])}
-    if(m.type==='rescue'){m.fire.visible=!done;if(!done){const u=m.fire.userData;u.fl.forEach((f,k)=>{f.scale.set(1,.8+.4*Math.abs(Math.sin(time*9+k*1.7)),1)});u.sm.forEach((s,k)=>{const t=(time*.35+k/6)%1;s.position.set(Math.sin(k*2.1)*1.5,2+t*16,Math.cos(k*1.3)*1.5);s.scale.setScalar(.6+t*1.6);s.material.opacity=.45*(1-t)})}
+    if(m.type==='rescue'){m.fire.visible=!done&&!m.carry;if(!done){const u=m.fire.userData;u.fl.forEach((f,k)=>{f.scale.set(1,.8+.4*Math.abs(Math.sin(time*9+k*1.7)),1)});u.sm.forEach((s,k)=>{const t=(time*.35+k/6)%1;s.position.set(Math.sin(k*2.1)*1.5,2+t*16,Math.cos(k*1.3)*1.5);s.scale.setScalar(.6+t*1.6);s.material.opacity=.45*(1-t)})}
       if(m.carry){heroRoot.updateMatrixWorld(true);const f=pl.face;m.civM.position.set(pl.p[0]-Math.cos(f)*.55,pl.p[1]+.35,pl.p[2]+Math.sin(f)*.55);m.civM.rotation.set(0,f,.25)}
       else if(!done){m.civM.userData.arm.rotation.z=2.4+Math.sin(time*7)*.5;const dx=pl.p[0]-m.civ[0],dz=pl.p[2]-m.civ[2];if(Math.hypot(dx,dz)<120)m.civM.rotation.y=Math.atan2(dx,dz)}m.civM.visible=!done}
     if(m.type==='chase'&&m.mesh.visible){m.mesh.position.set(...m.p);m.mesh.position.y+=Math.sin(time*3)*.3;m.mesh.userData.rot.forEach(r=>r.rotation.y+=dt*40);if(m.dir[0]||m.dir[1])m.mesh.rotation.y=Math.atan2(m.dir[0],m.dir[1]);if(done)m.mesh.visible=false}
@@ -1124,7 +1309,7 @@ function update(dt){time+=dt;
       while(bank>=1/120){
         time=frameTime-bank+1/120;
         if(guided)guideStep();
-        physics(1/120);bank-=1/120;
+        if(flight)flyArc(1/120);else physics(1/120);bank-=1/120;
         if(course){
           stepsRun++;tRun=stepsRun/120;
           const c=course.pts[ringI],p=pl.p;
@@ -1143,9 +1328,9 @@ function update(dt){time+=dt;
     const label=pl.cling?(camPitch>.82?'Down':'Climb'):pl.web?(inWindow()?'Let go!':'Swing'):pl.ground?'Run':camPitch>=DIVE_PITCH?'Dive':'Swing';
     $('swing').classList.toggle('gold',!!pl.web&&inWindow());if($('swing').textContent!==label)$('swing').textContent=label;
     const bp=[pl.p[0],pl.p[1]+1,pl.p[2]];
-    if(mode==='free')for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length}`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10);addSparks(25,'token')}}
-    if(mode==='free'&&countdown<=0)updMissions(dt);
-    if(mode==='free'){const z=zoneName(pl.p[0],pl.p[2]);if(z!==zoneCur){zoneT+=dt;if(zoneT>1.2){zoneCur=z;zoneT=0;bigMsg(z,1.6)}}else zoneT=0}
+    if(mode==='free'&&!flight)for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length}`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10);addSparks(25,'token')}}
+    if(mode==='free'&&countdown<=0)updMissions(dt);if(job)updateCast();
+    if(mode==='free'&&!job){const z=zoneName(pl.p[0],pl.p[2]);if(z!==zoneCur){zoneT+=dt;if(zoneT>1.2){zoneCur=z;zoneT=0;bigMsg(z,1.6)}}else zoneT=0}
     if(wind){const s=len3(...pl.v);wind.g.gain.value=clamp((s-12)/70,0,1)*.22;wind.f.frequency.value=300+s*12}
   }else if(wind)wind.g.gain.value=0;
   if(state!=='menu')animate(state==='play'||state==='locker'?dt:0);
@@ -1201,6 +1386,12 @@ function camera(dt){const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]],sp=len3(...pl.v);fo
       }
     }
   }
+  // A tight alley can block the trailing camera during a vertical launch.
+  if(job&&free<2.5){
+    const high=[.12*Math.sin(viewYaw),-Math.sqrt(1-.12*.12),.12*Math.cos(viewYaw)];
+    const room=sweep(tgt,high.map(k=>-k),camDist,.19)-.08;
+    if(room>free){f.splice(0,3,...high);free=room}
+  }
   camCur=free<camCur?free:lerp(camCur,free,1-Math.exp(-dt*7));
   camP=[tgt[0]-f[0]*camCur,tgt[1]-f[1]*camCur,tgt[2]-f[2]*camCur];hideHero=camCur<.7;
   shake=Math.max(0,shake-dt*1.6);cam.position.set(...camP);if(shake>0){const k=shake*shake;cam.position.x+=(Math.random()-.5)*k;cam.position.y+=(Math.random()-.5)*k;cam.position.z+=(Math.random()-.5)*k}cam.lookAt(tgt[0]+f[0]*4,tgt[1]+f[1]*4+.6,tgt[2]+f[2]*4);
@@ -1249,7 +1440,7 @@ function render(dt){
   updateCars(dt);updateTokens();updMissionVis(dt);
   ringMeshes.forEach((m,k)=>{const i=ringI+k;if(!course||i>=course.pts.length){m.visible=false;return}const c=course.pts[i];m.visible=true;m.position.set(...c);m.rotation.set(0,course.yaws[i],0);m.children[0].visible=!k;m.children[0].rotation.z=time*.34;
     m.material.color.set(k===0?0xffd84a:0x5ff2ff);const s=k===0?1+Math.sin(time*7)*.06:1;m.scale.setScalar(s)});
-  const tgt=pl.web?pl.web.a:pl.zip;webLine.visible=!!tgt;const gold=inWindow();{const wc=webRGB(),k=gold?1.9:1;webLine.material.color.setRGB(wc[0]*k,wc[1]*k,wc[2]*k)}if(HM&&HM.prism)HM.suit.color.setHSL((time*.12)%1,.75,.55);
+  const tgt=flight?flight.anchor:pl.web?pl.web.a:pl.zip;webLine.visible=!!tgt;const gold=inWindow();{const wc=webRGB(),k=gold?1.9:1;webLine.material.color.setRGB(wc[0]*k,wc[1]*k,wc[2]*k)}if(HM&&HM.prism)HM.suit.color.setHSL((time*.12)%1,.75,.55);
   if(tgt){heroRoot.updateMatrixWorld(true);const h=handPos();webLine.position.set(...h);webLine.lookAt(...tgt);webLine.scale.set(gold?2.6:1,gold?2.6:1,len3(tgt[0]-h[0],tgt[1]-h[1],tgt[2]-h[2]))}
   if(wheel){wheel.rotation.x=time*.05;for(const c of wheel.children)if(c.userData.cab)c.rotation.x=-wheel.rotation.x}
   sun.position.set(pl.p[0]+SUN.x*400,pl.p[1]+SUN.y*400,pl.p[2]+SUN.z*400);sun.target.position.set(pl.p[0],pl.p[1],pl.p[2]);
@@ -1258,7 +1449,7 @@ function render(dt){
 
 // ---------- HUD ----------
 function proj(p){const e=VP.elements,x=e[0]*p[0]+e[4]*p[1]+e[8]*p[2]+e[12],y=e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13],w=e[3]*p[0]+e[7]*p[1]+e[11]*p[2]+e[15];return w<=0?null:[(x/w*.5+.5)*W,(1-(y/w*.5+.5))*H,w]}
-function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(state==='menu'||state==='locker')return;
+function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(state==='menu'||state==='locker'||state==='report')return;
   if(speedFX>.05){const n=28,cx=W/2,cy=H/2,R0=Math.hypot(W,H)*.5;hx.save();hx.lineCap='round';for(let i=0;i<n;i++){const a=(i/n)*TAU+Math.sin(i*91.7+Math.floor(time*20)*1.3)*.2,r1=R0*(.55+((i*37+Math.floor(time*24)*13)%17)/17*.3),r2=r1+R0*(.12+.18*speedFX);
     hx.strokeStyle=`rgba(255,255,255,${.22*speedFX})`;hx.lineWidth=1.5+speedFX*1.5;hx.beginPath();hx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);hx.stroke()}hx.restore()}
   const sp=len3(...pl.v);
@@ -1291,7 +1482,7 @@ function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(sta
   hx.save();hx.translate(cx,cy);hx.rotate(-(pl.face-camYaw));hx.fillStyle='#c6ff3d';hx.beginPath();hx.moveTo(0,-8);hx.lineTo(6,6);hx.lineTo(0,3);hx.lineTo(-6,6);hx.closePath();hx.fill();hx.restore();
   if(mode==='free')missionMarks();
   $('speed').firstChild.nodeValue=Math.round(sp*3.6);
-  if(mode==='free'){if(act){$('obj').textContent=act.type==='rescue'?'Rescue · get them to the ambulance':act.type==='car'?'Getaway car · land on it or touch it':'Thief drone · fly into it';$('timer').textContent=Math.ceil(actT)+' s';$('timer').style.color=actT<10?'#ff8fa8':''}
+  if(mode==='free'){if(act){$('obj').textContent=act.type==='rescue'?(act.carry?'Reach ambulance':'Grab the survivor') :act.type==='car'?'Land on the car':'Catch the drone';$('timer').textContent=Math.ceil(actT)+' s';$('timer').style.color=actT<10?'#ff8fa8':''}
     else{$('obj').textContent='City · missions';$('timer').textContent=`${doneN()} / ${MIS.length}`;$('timer').style.color=''}}
   else{$('timer').style.color='';$('obj').textContent=`${course.name} · ring ${Math.min(ringI+1,course.pts.length)} / ${course.pts.length}`;$('timer').textContent=tRun.toFixed(2)}
 }
