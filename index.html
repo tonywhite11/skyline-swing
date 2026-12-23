@@ -55,12 +55,26 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tab{all:unset;cursor:pointer;padding:8px 18px;border-radius:99px;background:#ffffff14;font:400 15px 'Russo One',sans-serif}.tab.on{background:var(--lime);color:#111}
 .lk #keys,.lk #speed,.lk .top,.lk #toast{display:none}
 .spk{font:400 24px 'Russo One',sans-serif;color:#ffd84a;text-shadow:0 2px 8px #000a}
+
+#pilot,.guideTouch{display:none}
+.touchFly #gl,.touchFly #pilot{touch-action:none;user-select:none;-webkit-user-select:none}
+.touchFly .desktopOnly,.touchFly #keys,.touchFly .ctrls{display:none}
+.touchFly .guideTouch{display:block;color:#b5f9ff}
+.touchFly .menu{align-items:start;overflow:auto;padding:14px}
+.touchFly .panel{margin:auto;gap:10px}
+.touchFly .mode{padding:11px}.touchFly h1{font-size:36px}.touchFly .row{flex-wrap:wrap}
+.touchFly .top{left:54%;width:42%;font-size:12px;max-width:65%;pointer-events:none}
+.touchFly #speed{bottom:90px;font-size:18px;pointer-events:none}
+.touchFly #toast{font-size:15px}
+.touchFly:not(:has(.menu.on)) #pilot{position:fixed;display:flex;gap:7px;bottom:max(14px,env(safe-area-inset-bottom));left:10px;right:10px;align-items:center;pointer-events:none}
+#pilot button{pointer-events:auto;touch-action:none;border:2px solid #befaff88;background:#142746dd;color:white;font-weight:800;border-radius:22px;min-width:50px;height:60px;flex:1}
+#pilot #swing{flex:2;background:#c6ff3d;color:#16213f}#pilot button:active{filter:brightness(.7)}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<canvas id="hud"></canvas>
+<canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
 <div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>C</b> camera · <b>Esc</b> pause</div>
@@ -68,15 +82,15 @@ button.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="toast"></div>
 
 <div class="menu on" id="menu"><div class="panel">
-  <div><h1>Skyline Swing</h1><p class="sub">Swing through a cartoon city of four districts. Hold one button and steer with the mouse.</p></div>
+  <div><h1>Skyline Swing</h1><p class="sub">Swing through a cartoon city of four districts. Hold to swing and steer by dragging or moving the mouse.</p></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
-  <div class="ctrls">
+  <div class="guideTouch">Drag the city to steer. Hold Swing to run, climb and swing. Release to let go, or tap Jump for a boost. Zip pulls you to a building.</div><div class="ctrls">
     <div><b>Mouse</b> steer: the camera follows you by itself</div><div><b>Hold left click</b> go: run, then swing by itself</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
     <div><b>Look down</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or look at it to climb</div>
   </div>
   <div class="row" style="align-items:center"><button class="btn alt" id="lockerBtn">Locker: suits &amp; webs</button><span class="spk" id="menuSparks"></span><span class="note" id="menuGoal"></span></div>
-  <p class="note">Click a mode to start; the game captures your mouse until you press Esc. Extras: right click zips to where you aim, C switches to mouse-look camera, R restarts.</p>
+  <p class="note desktopOnly">Click a mode to start; the game captures your mouse until you press Esc. Extras: right click zips to where you aim, C switches to mouse-look camera, R restarts.</p>
 </div></div>
 <div class="menu" id="locker"><div class="panel lockp">
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="font-size:46px">Locker</h1><span class="spk" id="lkSparks"></span></div>
@@ -524,12 +538,33 @@ function startFree(){mode='free';MIS.forEach((m,i)=>{if((save.missions||[]).incl
   spawn([(best.x0+best.x1)/2,best.h,(best.z0+best.z1)/2],Math.atan2(SPIRE.x-(best.x0+best.x1)/2,SPIRE.z-(best.z0+best.z1)/2));countdown=0;tRun=0}
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);countdown=3}
 function spawn(p,yaw){pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+
+const touchFly=()=>document.body.classList.contains('touchFly');
+if(matchMedia('(pointer:coarse),(max-width:900px)').matches)document.body.classList.add('touchFly');
+let lookId=null,flyId=null,lookX,lookY;
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.add('touchFly')},true);
+cv.addEventListener('pointerdown',e=>{
+ if(!touchFly()||state!=='play'||lookId!==null)return;
+ e.preventDefault();cv.setPointerCapture(e.pointerId);lookId=e.pointerId;lookX=e.clientX;lookY=e.clientY
+});
+cv.addEventListener('pointermove',e=>{
+ if(e.pointerId!==lookId||state!=='play')return;
+ camYaw-=(e.clientX-lookX)*.009;camPitch=clamp(camPitch+(e.clientY-lookY)*.006,-1.1,1.35);
+ lookX=e.clientX;lookY=e.clientY
+});
+cv.onlostpointercapture=()=>lookId=null;
+$('swing').onpointerdown=e=>{if(state!=='play')return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);flyId=e.pointerId;goHeld=true};
+$('swing').onlostpointercapture=e=>{if(e.pointerId===flyId){flyId=null;goHeld=false;if(!goOn())releaseWeb(false)}};
+$('leap').onpointerdown=()=>{if(pl.web)releaseWeb(true);else jumpQ=true};
+$('dashZip').onpointerdown=()=>zip();
+$('breakFly').onclick=pauseGame;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&touchFly()&&state==='play')pauseGame()});
 function begin(k){if(!ready)return;$('menu').classList.remove('on');$('result').classList.remove('on');$('pause').classList.remove('on');audioInit();
   if(k==='free')startFree();else startCourse(k);state='play';lock()}
-function lock(){if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
+function lock(){if(touchFly())return;if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&state==='play'&&!lockFailed)pauseGame()});
 document.addEventListener('pointerlockerror',()=>{lockFailed=true});
-function pauseGame(){state='pause';goHeld=false;$('pause').classList.add('on');$('resume').focus()}
+function pauseGame(){lookId=null;flyId=null;state='pause';goHeld=false;$('pause').classList.add('on');$('resume').focus()}
 $('resume').onclick=()=>{$('pause').classList.remove('on');state='play';lock()};
 $('restart').onclick=()=>begin(mode);
 $('toMenu').onclick=showMenu;$('rMenu').onclick=showMenu;$('rAgain').onclick=()=>begin(mode);
@@ -582,7 +617,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(e.code==='KeyR')begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!locked&&!lockFailed){lock();return}if(e.button===0)goHeld=true;if(e.button===2)zip()});
+cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}if(e.button===0)goHeld=true;if(e.button===2)zip()});
 addEventListener('mouseup',e=>{if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
 addEventListener('mousemove',e=>{if(state!=='play'||!locked)return;camYaw-=e.movementX*.0022;camPitch=clamp(camPitch+e.movementY*.0022,-1.1,1.35)});
 const key=c=>keys[c]?1:0;
@@ -889,7 +924,7 @@ function finish(){state='done';if(document.exitPointerLock)document.exitPointerL
 
 // ---------- camera (spring arm: sweep a sphere from the hero's head back toward the camera, stop before any building) ----------
 let W=1,H=1,DPR=1;
-let dprCap=1.75,ftAvg=1/60,ftT=0;
+let dprCap=touchFly()?1:1.75,ftAvg=1/60,ftT=0;
 // lower the render resolution on slower GPUs, raise it back when there is headroom
 function adaptRes(dt){if(state!=='play')return;ftAvg=lerp(ftAvg,dt,.05);ftT+=dt;if(ftT<2)return;ftT=0;
   const max=Math.min(1.75,devicePixelRatio||1);if(ftAvg>1/40&&dprCap>.7){dprCap=Math.max(.7,dprCap-.15);resize()}else if(ftAvg<1/58&&dprCap<max){dprCap=Math.min(max,dprCap+.25);resize()}}
@@ -998,7 +1033,7 @@ function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(sta
       const a=Math.atan2(dy,dx),k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-3),(H/2-m)/Math.abs(Math.sin(a)||1e-3));x=W/2+Math.cos(a)*k;y=H/2+Math.sin(a)*k;
       hx.save();hx.translate(x,y);hx.rotate(a);hx.fillStyle='#ffd84a';hx.beginPath();hx.moveTo(16,0);hx.lineTo(-8,-11);hx.lineTo(-8,11);hx.closePath();hx.fill();hx.restore()}
     else{hx.fillStyle='#ffd84a';hx.font="800 13px Nunito,sans-serif";hx.textAlign='center';hx.fillText(Math.round(s[2])+' m',s[0],s[1]-40)}}
-  const R0=78,cx=16+R0,cy=16+R0,sc=.32,cy_=Math.cos(camYaw),sy=Math.sin(camYaw),mp=(x,z)=>{const dx=x-pl.p[0],dz=z-pl.p[2];return[cx+(-dx*cy_+dz*sy)*sc,cy-(dx*sy+dz*cy_)*sc]};
+  const R0=touchFly()?44:78,cx=16+R0,cy=16+R0,sc=.32*R0/78,cy_=Math.cos(camYaw),sy=Math.sin(camYaw),mp=(x,z)=>{const dx=x-pl.p[0],dz=z-pl.p[2];return[cx+(-dx*cy_+dz*sy)*sc,cy-(dx*sy+dz*cy_)*sc]};
   hx.save();hx.beginPath();hx.arc(cx,cy,R0,0,7);hx.fillStyle='#1b2233d0';hx.fill();hx.clip();
   nearB(pl.p[0],pl.p[2],R0/sc+30,b=>{if(b.kind===5){hx.fillStyle=b.h<.33?'#8d8778':'#3f7a4a'}else if(b.kind!==0)return;else{const t=clamp(b.h/150,0,1);hx.fillStyle=`rgb(${90+t*100|0},${96+t*90|0},${120+t*90|0})`}
     const c=[mp(b.x0,b.z0),mp(b.x1,b.z0),mp(b.x1,b.z1),mp(b.x0,b.z1)];hx.beginPath();hx.moveTo(...c[0]);for(let i=1;i<4;i++)hx.lineTo(...c[i]);hx.fill()});
