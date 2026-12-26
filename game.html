@@ -90,7 +90,7 @@ body:has(.menu.on) :is(#speed,.top,#toast,#keys,#big){display:none}
 #obj{font-size:13px}
 #pilot button{background:#0d183de6;border:1px solid #a2e9ff91;box-shadow:0 4px 0 #03091899;border-radius:16px}
 #pilot #swing{background:linear-gradient(160deg,#97fff0,#17d5dd);color:#06162b}
-#pilot #swing.gold{background:#ffbf3f;box-shadow:0 0 22px #ffaf50}
+#pilot #landBtn{background:#164c5b;color:#adfff7}#pilot #landBtn.active{background:#60ffe2;color:#041d29}#pilot #swing.gold{background:#ffbf3f;box-shadow:0 0 22px #ffaf50}
 @media(max-width:799px){
  #menu{background:linear-gradient(0deg,#040e25fc,#081631b0 61%,transparent);padding:14px;align-items:center}
  #menu .panel{width:100%;gap:10px;margin:auto}
@@ -144,10 +144,10 @@ body:has(.menu.on) #lineBtn{display:none}
 </head>
 <body>
 <canvas id="gl"></canvas>
-<canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
+<canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>C</b> camera · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
@@ -166,13 +166,13 @@ body:has(.menu.on) #lineBtn{display:none}
 <div class="menu on" id="menu"><div class="panel">
   <div class="wordmark"><h1>Skyline <i>Swing</i></h1></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
-  <div class="guideTouch"><b>Drag</b> to aim. Hold <b>Run</b> to swing. Release in gold for a boost. Face a wall to climb, look down to descend, or jump away.</div><div class="ctrls">
+  <div class="guideTouch"><b>Drag</b> to aim. Hold <b>Run</b> to swing. Release in gold for a boost. Hold Jump for height. Hold Land and drag to steer your descent. On walls, hold Land to crawl down.</div><div class="ctrls">
     <div><b>Mouse</b> steer: look up to aim or down to dive</div><div><b>Hold W or click</b> run and swing</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
     <div><b>Look down</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or look at it to climb</div>
   </div>
   <div class="row" style="align-items:center"><button class="btn alt" id="lockerBtn">Locker: suits &amp; webs</button><span class="spk" id="menuSparks"></span><span class="note" id="menuGoal"></span></div>
-  <p class="note desktopOnly">Right click or E to zip · C to change camera · R to restart · Esc to pause and release the mouse</p>
+  <p class="note desktopOnly">Hold Shift and steer to land · Hold Space for height · E to zip · C camera · R to restart · Esc to pause and release the mouse</p>
 </div></div>
 <div class="menu" id="locker"><div class="panel lockp">
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="font-size:46px">Locker</h1><span class="spk" id="lkSparks"></span></div>
@@ -751,17 +751,20 @@ function showLine(){
 }
 $('lineBtn').onclick=lineAction;
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];applyPerks();ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);camPitch=viewPitch=k==='run'?.2:.95;countdown=3}
-function spawn(p,yaw){detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+function spawn(p,yaw){clearMotion();detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
 
 const touchFly=()=>document.body.classList.contains('touchFly');
 const compactInput=matchMedia('(pointer:coarse),(max-width:900px)');
 document.body.classList.toggle('touchFly',compactInput.matches);
 compactInput.addEventListener('change',()=>{if(state==='play')pauseGame();document.body.classList.toggle('touchFly',compactInput.matches)});
 let detachUntil=-1,grace=0,jumpBuffer=0,bank=0;
+let landId=null,jumpId=null,launchAt=-10,edgeUntil=-1;
+const landing=()=>!guided&&!flight&&(landId!==null||!!keys.ShiftLeft||!!keys.ShiftRight);
+function clearMotion(){landId=jumpId=null;launchAt=-10;edgeUntil=-1}
 function requestJump(){
  if(state!=='play'||countdown>0||flight)return;
  if(pl.web){releaseWeb(true);return}
- jumpBuffer=.16;jumpQ=true
+ jumpBuffer=.2;jumpQ=true
 }
 function steerPixels(x,y,touch){
  if(!x&&!y)return;
@@ -783,7 +786,10 @@ cv.addEventListener('pointermove',e=>{
 cv.onlostpointercapture=()=>lookId=null;
 $('swing').onpointerdown=e=>{if(state!=='play')return;e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);flyId=e.pointerId;takeOver();goHeld=true};
 $('swing').onlostpointercapture=e=>{if(e.pointerId===flyId){flyId=null;goHeld=false;if(!goOn())releaseWeb(false)}};
-$('leap').onpointerdown=e=>{e.preventDefault();takeOver();requestJump()};
+$('leap').onpointerdown=e=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);jumpId=e.pointerId;takeOver();requestJump()};
+$('leap').onlostpointercapture=()=>jumpId=null;
+$('landBtn').onpointerdown=e=>{e.preventDefault();if(state!=='play')return;takeOver();e.currentTarget.setPointerCapture(e.pointerId);landId=e.pointerId};
+$('landBtn').onlostpointercapture=()=>landId=null;
 $('dashZip').onpointerdown=()=>zip();
 $('breakFly').onclick=pauseGame;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&touchFly()&&state==='play')pauseGame()});
@@ -793,7 +799,7 @@ function begin(k){if(!ready)return;clearJob();
 function lock(){if(touchFly())return;if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&state==='play'&&!lockFailed)pauseGame()});
 document.addEventListener('pointerlockerror',()=>{lockFailed=true});
-function pauseGame(){lookId=null;flyId=null;state='pause';goHeld=false;jumpQ=false;jumpBuffer=0;for(const k in keys)keys[k]=false;$('pause').classList.add('on');$('resume').focus()}
+function pauseGame(){clearMotion();lookId=null;flyId=null;state='pause';goHeld=false;jumpQ=false;jumpBuffer=0;for(const k in keys)keys[k]=false;$('pause').classList.add('on');$('resume').focus()}
 $('resume').onclick=()=>{$('pause').classList.remove('on');state='play';lock()};
 $('restart').onclick=()=>job?dispatch(job.m):begin(mode);
 $('toMenu').onclick=showMenu;$('rMenu').onclick=showMenu;$('rAgain').onclick=()=>begin(mode);
@@ -841,7 +847,7 @@ $('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)b
 
 addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(e.code==='KeyF'&&!e.repeat){job?cast():lineAction();return}
-  if(['KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
+  if(['ShiftLeft','ShiftRight','KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
   if(e.code==='KeyE')zip();
   if(e.code==='KeyC'&&!e.repeat){camAuto=!camAuto;looking=false;save.camMode=camAuto?'behind':'direct';store();toast(camAuto?'Camera: behind':'Camera: direct')}
@@ -888,7 +894,7 @@ let combo=0,perfN=0,perfT=-9;
 function releaseWeb(boost,auto){if(!pl.web)return;const perfect=!auto&&inWindow(),early=!auto&&!perfect&&swingPhase()<PERFECT[0];pl.web=null;webOff=time;const v=pl.v;
   if(perfect){combo++;perfN++;perfT=time;const k=PERK.boost+Math.min(combo-1,4)*.03;v[0]*=k;v[2]*=k;v[1]=Math.max(v[1],0)+10;
     toast(combo>1?`Perfect × ${combo}!`:'Perfect!');shake=Math.max(shake,.55);addSparks(3+Math.min(combo-1,4)*2);sfx('boost');oneShot('flip',1.25);if(combo>=3&&combo%3===0)addXP(5)}
-  else{combo=0;if(auto){v[1]=clamp(v[1],-12,17)}else{if(v[1]>-3){v[0]*=1.04;v[2]*=1.04;v[1]=Math.max(v[1],0)+4}if(boost)toast(early?'Too early: wait for the gold':'Too late',1)}}}
+  else{combo=0;if(auto){v[1]=clamp(v[1],-12,17)}else{if(state!=="play"||guided){if(v[1]>-3){v[0]*=1.04;v[2]*=1.04;v[1]=Math.max(v[1],0)+4}}else if(boost&&v[1]>-3){v[1]+=3}if(boost)toast(early?'Too early: wait for the gold':'Too late',1)}}}
 function zip(){if(state!=='play'||pl.zip||flight)return;takeOver();const cp=Math.cos(camPitch),d=[Math.sin(camYaw)*cp,-Math.sin(camPitch)+.12,Math.cos(camYaw)*cp],l=len3(...d);d[0]/=l;d[1]/=l;d[2]/=l;
   const o=[pl.p[0],pl.p[1]+1.6,pl.p[2]],h=ray(o,d,130);if(!h||h.b.ground){
     const a=findAnchor();if(!a){toast('Aim at a building to zip',1);return}
@@ -897,9 +903,18 @@ function zip(){if(state!=='play'||pl.zip||flight)return;takeOver();const cp=Math
   pl.web=null;pl.cling=null;one=null;pl.zip=[h.p[0]-d[0]*1.2,h.p[1]+.6,h.p[2]-d[2]*1.2];sfx('web')}
 
 const PUMP=18,CLIMB=9;
+// One horizontal model for both the landing guide and actual motion.
+function airBrake(v,dt){
+ const side=key('KeyD')-key('KeyA'),yaw=camYaw-side*.72;
+ const pace=key('KeyS')?0:goOn()?16:8;
+ const k=1-Math.exp(-2.55*dt);
+ v[0]=lerp(v[0],Math.sin(yaw)*pace,k);v[2]=lerp(v[2],Math.cos(yaw)*pace,k);
+}
 function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw),go=goOn();
+  const manual=state==='play'&&!guided&&!flight,brake=manual&&landing();
+  if(brake&&pl.web){pl.web=null;webOff=time;combo=0}
   const iz=(go?1:0)-key('KeyS'),ix=key('KeyD')-key('KeyA');let wx=fx*iz-fz*ix,wz=fz*iz+fx*ix;const wl=Math.hypot(wx,wz);if(wl){wx/=wl;wz/=wl}
-  grace=pl.ground?.11:Math.max(0,grace-dt);
+  grace=pl.ground?(manual?.145:.11):Math.max(0,grace-dt);
   if(pl.web||pl.cling||pl.zip)grace=0;
   if(jumpQ||jumpBuffer>0){
     jumpQ=!!(grace||pl.cling);
@@ -908,7 +923,7 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
   }
   pl.dive=false;pl.climb=0;if(!go||!pl.ground)goT=0;
   // in the air, holding go: a web shoots out by itself once you stop rising, unless you're looking down to dive
-  if(go&&!pl.ground&&!pl.web&&!pl.zip&&!pl.cling&&camPitch<DIVE_PITCH&&time-webOff>.24&&v[1]<5&&jumpBuffer<=0){const a=findAnchor(),hs=Math.hypot(v[0],v[2]);
+  if(go&&!brake&&time>edgeUntil&&!pl.ground&&!pl.web&&!pl.zip&&!pl.cling&&camPitch<DIVE_PITCH&&time-webOff>.24&&v[1]<5&&jumpBuffer<=0){const a=findAnchor(),hs=Math.hypot(v[0],v[2]);
     if(a&&(hs<10||((a[0]-p[0])*v[0]+(a[2]-p[2])*v[2])/hs>6))attach(a)}
   // on a web, holding go: let go by itself just past the bottom of the swing, so swings chain
   if(pl.web&&go){const a=pl.web.a,hs=Math.hypot(v[0],v[2])||1,f=((p[0]-a[0])*v[0]+(p[2]-a[2])*v[2])/hs,th=Math.atan2(f,a[1]-p[1]-1.5);
@@ -916,34 +931,40 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
   if(pl.vault){if(pl.ground||time>pl.vault.until)pl.vault=null;else{v[0]=pl.vault.d[0]*pl.vault.sp;v[2]=pl.vault.d[1]*pl.vault.sp}}
   if(pl.cling&&!pl.web&&!pl.zip){const C=pl.cling,n=C.n,tx=-n[1],tz=n[0],facing=-(fx*n[0]+fz*n[1]),along=fx*tx+fz*tz;
     // on a wall the camera decides: look at it to climb, look along it to run sideways, look away to leap off
-    if(C.run&&go&&(facing>=.62||camPitch>.65))C.run=0;   // turned to face the wall: stop running and climb
-    const side=ix?(-fz*ix*tx+fx*ix*tz):go?clamp(along*1.25,-1,1):0;
-    if(jumpQ||(go&&facing<-.52)||(C.run&&time-C.t>1.65)){   // leap off: away from the wall, on in the direction you were going
+    if(C.run&&(brake||go&&(facing>=.62||camPitch>.65)||manual&&time-C.t>1.55)){C.run=0;C.t=time;}   // turned to face the wall: stop running and climb
+    const side=ix?(-fz*ix*tx+fx*ix*tz):go&&!brake?clamp(along*1.25,-1,1):0;
+    if(jumpQ||(!brake&&go&&facing<-.52)||(C.run&&time-C.t>1.65)){   // leap off: away from the wall, on in the direction you were going
       const s=C.run?Math.sign(C.run):0,sp=Math.max(17,Math.abs(C.run||0)),dx=s?tx*s*.75+fx*.25:fx,dz=s?tz*s*.75+fz*.25:fz,dl=Math.hypot(dx,dz)||1;
-      const lateral=(dx*tx+dz*tz)/dl*sp;
-      v[0]=n[0]*13+tx*lateral;v[2]=n[1]*13+tz*lateral;detachUntil=time+.32;camPitch=clamp(camPitch,-.45,.32);v[1]=13;pl.cling=null;pl.face=Math.atan2(v[0],v[2]);webOff=time-.15;oneShot('flip',1.1)}
+      const lateral=manual?clamp((dx*tx+dz*tz)/dl*sp+side*5,-23,23):(dx*tx+dz*tz)/dl*sp;
+      v[0]=n[0]*13+tx*lateral;v[2]=n[1]*13+tz*lateral;detachUntil=time+.32;camPitch=clamp(camPitch,-.45,.32);v[1]=13;if(manual){launchAt=time;edgeUntil=time+.42}pl.cling=null;pl.face=Math.atan2(v[0],v[2]);webOff=time-.15;oneShot('flip',1.1)}
     else if(C.run&&go){// wall-run: keep your speed along the wall, rising a little and then sinking
       const sp=Math.min(Math.abs(C.run)+5*dt,PERK.vmax*.7);C.run=Math.sign(C.run)*sp;v[0]=tx*C.run-n[0]*2;v[2]=tz*C.run-n[1]*2;v[1]=7-(time-C.t)*10;pl.climb=2}
-    else{C.run=0;const up=key('KeyS')||go&&camPitch>.82?-1:go&&facing>=.45?1:0;const across=side*(up?6:10),rise=up>0?CLIMB+Math.min(5,(time-C.t)*4):up<0?-8:0;
-      const lateral=lerp(v[0]*tx+v[2]*tz,across,1-Math.exp(-20*dt));
+    else{C.run=0;const up=brake||key('KeyS')||go&&camPitch>.82?-1:go&&facing>=.45?1:0;const across=side*(up?7:10),rise=up>0?CLIMB+Math.min(5,(time-C.t)*4):up<0?-8:0;
+      const lateral=lerp(clamp(v[0]*tx+v[2]*tz,brake?-4:-90,brake?4:90),across,1-Math.exp(-(manual?13:20)*dt));
       v[0]=tx*lateral-n[0]*2;v[2]=tz*lateral-n[1]*2;
-      v[1]=lerp(clamp(v[1],-10,15),rise,1-Math.exp(-19*dt));
+      v[1]=lerp(clamp(v[1],-10,15),rise,1-Math.exp(-(manual?12:19)*dt));
       pl.climb=up|| (Math.abs(side)>.1?2:0)}}
   else if(pl.zip){const t=pl.zip,ex=t[0]-p[0],ey=t[1]-p[1],ez=t[2]-p[2],d=len3(ex,ey,ez);if(d<2){pl.zip=null;v[0]*=.35;v[2]*=.35;v[1]=14}else{v[0]=ex/d*70;v[1]=ey/d*70;v[2]=ez/d*70}}
-  else if(pl.ground&&!pl.web){const sp=go?22:15,k=Math.min(1,dt*10);v[0]+=(wx*sp-v[0])*k;v[2]+=(wz*sp-v[2])*k;
-    if(jumpQ){v[1]=15;pl.ground=false}
+  else if(pl.ground&&!pl.web){const sp=brake?0:go?22:15,k=Math.min(1,dt*(brake?26:10));v[0]+=(wx*sp-v[0])*k;v[2]+=(wz*sp-v[2])*k;
+    if(jumpQ){v[1]=manual?16:15;if(manual)launchAt=time;pl.ground=false}
     // down in the street, keep holding and you leap up into a swing
-    else if(go&&p[1]<.5){goT+=dt;if(goT>.22&&findAnchor()){v[1]=15;pl.ground=false;goT=0}}}
+    else if(go&&!brake&&p[1]<.5){goT+=dt;if(goT>.22&&findAnchor()){v[1]=15;pl.ground=false;goT=0}}}
+  else if(brake&&!pl.vault){airBrake(v,dt)}
   else{if(go&&time>=detachUntil){const hs=Math.hypot(v[0],v[2]);if(hs>2){const cur=Math.atan2(v[0],v[2]);let d=camYaw-cur;d=Math.atan2(Math.sin(d),Math.cos(d));
       const nc=cur+clamp(d,-(pl.web?1.4:2.4)*dt,(pl.web?1.4:2.4)*dt);v[0]=Math.sin(nc)*hs;v[2]=Math.cos(nc)*hs}}
-    v[0]+=wx*15*dt;v[2]+=wz*15*dt;
-    if(pl.web&&go){const side=v[0]*fz-v[2]*fx,k=Math.min(1,2.2*dt);v[0]-=fz*side*k;v[2]+=fx*side*k}
+    const accel=manual&&ix?23:15;
+    v[0]+=wx*accel*dt;v[2]+=wz*accel*dt;
+    if(pl.web&&go){const side=v[0]*fz-v[2]*fx,k=Math.min(1,(manual&&ix?.48:2.2)*dt);v[0]-=fz*side*k;v[2]+=fx*side*k}
     // pump only through the bottom of the arc: gravity does the rest, so you dip at the top and rush through the bottom
-    if(pl.web&&go){const hs=Math.hypot(v[0],v[2]),ph=Math.abs(swingPhase());if(hs>1&&ph<.55&&hs<60*PERK.swing){const k=(1-ph/.55)*PUMP*PERK.swing*dt;v[0]+=v[0]/hs*k;v[2]+=v[2]/hs*k}}
+    if(pl.web&&go){const hs=Math.hypot(v[0],v[2]),ph=Math.abs(swingPhase());if(hs>1&&ph<.55&&hs<60*PERK.swing){const k=(manual?Math.pow(Math.cos(ph/.55*Math.PI/2),2):1-ph/.55)*PUMP*PERK.swing*dt;v[0]+=v[0]/hs*k;v[2]+=v[2]/hs*k}}
     else if(go&&camPitch>=DIVE_PITCH){pl.dive=true;   // dive: fly where you look, gaining speed the steeper you point
       const lp=camPitch-.12,cp=Math.cos(lp),d=[fx*cp,-Math.sin(lp),fz*cp],vn=len3(...v)||1,k=Math.min(1,6.5*dt);
       const u=[0,1,2].map(i=>v[i]/vn+(d[i]-v[i]/vn)*k),ul=len3(...u),ns=Math.min(PERK.vmax,Math.max(vn,8)+(6+30*Math.max(0,-d[1]))*dt);for(let i=0;i<3;i++)v[i]=u[i]/ul*ns}
     v[0]*=1-.04*dt;v[2]*=1-.04*dt}
+  if(manual&&launchAt>0&&time-launchAt>.085&&!keys.Space&&jumpId===null){
+    if(!pl.cling&&!pl.zip&&!pl.web&&v[1]>0)v[1]*=.57;
+    launchAt=-10
+  }
   jumpQ=false;
   if(!pl.zip&&!pl.cling&&!pl.dive)v[1]-=32*dt;
   const s=len3(...v);if(s>PERK.vmax){v[0]*=PERK.vmax/s;v[1]*=PERK.vmax/s;v[2]*=PERK.vmax/s}
@@ -952,7 +973,7 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
     if(l>pl.web.L){const nx=hx_/l,ny=hy/l,nz=hz/l;p[0]=a[0]+nx*pl.web.L;p[1]=a[1]+ny*pl.web.L-1.5;p[2]=a[2]+nz*pl.web.L;const vr=v[0]*nx+v[1]*ny+v[2]*nz;if(vr>0){v[0]-=nx*vr;v[1]-=ny*vr;v[2]-=nz*vr}}
     // Winch in at a limited rate instead of teleporting to a shorter rope.
     const clearance=Math.max(5,a[1]-4.5);
-    const reel=go?clamp((pl.web.L-clearance)*1.5+2,2,13):0;
+    const reel=go?clamp((pl.web.L-clearance)*1.5+2,2,13)*(manual?clamp((time-pl.web.t)*5,0,1):1):0;
     // Take up slack during the approach. Never push the rider away from the anchor.
     pl.web.L=Math.max(5,Math.min(pl.web.L-dt*reel,l+1.4));if(a[1]<p[1]-2)releaseWeb(false)}
   collide(wx,wz,dt);
@@ -974,18 +995,20 @@ function collide(wx,wz,dt){const p=pl.p,v=pl.v,r=.45;const wasCling=pl.cling;pl.
   if(pl.wall&&pl.web&&!pl.ground){pl.web.scrape=(pl.web.scrape||0)+dt;if(pl.web.scrape>.15){pl.web=null;webOff=time;combo=0}}
   // stick to walls: any wall contact in the air, or running into one holding go
   if(time>=detachUntil&&pl.wall&&!pl.web&&!pl.zip&&!pl.vault){const n=pl.wall,into=-(wx*n[0]+wz*n[1]),gap=wb?wb.h-p[1]:99;
-    if(pl.cling||goOn()&&(!pl.ground||into>.3)){
+    if(!(landing()&&pl.ground)&&(pl.cling||landing()||goOn()&&(!pl.ground||into>.3))){
       const goNow=goOn(),hit=-(v0[0]*n[0]+v0[1]*n[1]);
       // a low roof right above: vault up and over it without stopping
-      if(goNow&&wb&&wb.y0<=0&&gap>0&&gap<7.5&&hit>4&&(!pl.cling||pl.cling.n!==n)){const sp=Math.max(hs0,14);pl.vault={d:[-n[0],-n[1]],sp,until:time+.9};v[1]=Math.max(v[1],Math.sqrt(64*(gap+1.6)));pl.cling=null;pl.ground=false;one=null;sfx('web')}
+      if(goNow&&!landing()&&wb&&wb.y0<=0&&gap>0&&gap<7.5&&hit>4&&(!pl.cling||pl.cling.n!==n)){const sp=Math.max(hs0,14);pl.vault={d:[-n[0],-n[1]],sp,until:time+.9};v[1]=Math.max(v[1],Math.sqrt(64*(gap+1.6)));pl.cling=null;pl.ground=false;one=null;sfx('web')}
       else{const same=pl.cling&&pl.cling.n[0]===n[0]&&pl.cling.n[1]===n[1];
         if(!same){const tx=-n[1],tz=n[0],ts=v0[0]*tx+v0[1]*tz;
           // a glancing hit at speed becomes a wall-run that keeps most of your speed
           const run=!pl.ground&&goNow&&hs0>9&&Math.abs(ts)>hs0*.3?Math.sign(ts)*Math.max(Math.abs(ts),hs0*.8):0;
           if(!pl.cling){sfx('thud');one=null}pl.cling={n,t:time,run,vy:run?0:Math.max(0,hit)*.95}}
         pl.ground=false;if(into>.3&&!wasCling&&!pl.cling.run)v[1]=Math.min(9,Math.max(0,v[1]))}}}
-  if(pl.cling&&!pl.wall&&time-pl.lastWall>.12){if(pl.climb===1){   // over the top of a climb: launch forward off the roof edge
-      v[0]=-pl.cling.n[0]*10+Math.sin(camYaw)*6;v[2]=-pl.cling.n[1]*10+Math.cos(camYaw)*6;v[1]=7;webOff=time-.15}pl.cling=null}
+  if(pl.cling&&!pl.wall&&time-pl.lastWall>.12){if(pl.climb===1){   // carry the runner gently over the lip
+      if(state==='play'&&!guided){
+        const n=pl.cling.n;v[0]=-n[0]*7;v[2]=-n[1]*7;v[1]=1.5;webOff=time;edgeUntil=time+.62
+      }else{v[0]=-pl.cling.n[0]*10+Math.sin(camYaw)*6;v[2]=-pl.cling.n[1]*10+Math.cos(camYaw)*6;v[1]=7;webOff=time-.15}}pl.cling=null}
   if(pl.cling&&pl.ground)pl.cling=null;
   const lim=HALF+15;p[0]=clamp(p[0],-lim,lim);p[2]=clamp(p[2],-lim,lim)}
 
@@ -1000,7 +1023,7 @@ function animate(dt){if(!mixer||freeze)return;const v=pl.v,sp=Math.hypot(v[0],v[
   else if(pl.zip){setA('fly');const d=[pl.zip[0]-pl.p[0],pl.zip[1]-pl.p[1],pl.zip[2]-pl.p[2]];pitch=-Math.atan2(d[1],Math.hypot(d[0],d[2]))*.9+.6}
   else if(pl.web){const a=pl.web.a,rx=pl.p[0]-a[0],ry=pl.p[1]+1.5-a[1],rz=pl.p[2]-a[2],fx=Math.sin(pl.face),fz=Math.cos(pl.face);
     const th=Math.atan2(rx*fx+rz*fz,-ry);setA(swingClip);swingT=lerp(swingT,clamp((th+1.2)/2.4,0,1),Math.min(1,dt*8));pitch=-clamp(th,-1.1,1.1)*SWING_LEAN}
-  else if(pl.cling){const c=pl.climb;setA(c===0?'walllook':c===2?'wallside':'wallcrawl',{ts:c===1?1.6:c===-1?-1:1});pitch=WALL_PITCH}
+  else if(pl.cling){const c=pl.climb;setA(c===0?'walllook':c===2?'wallside':'wallcrawl',{ts:c===1?clamp(v[1]/7,.45,1.95):c===-1?-clamp(-v[1]/7,.35,1.35):clamp(sp/7,.4,1.6)});pitch=WALL_PITCH}
   else if(one){}
   else if(!pl.ground){if(pl.dive){setA('dive');pitch=-Math.atan2(v[1],Math.max(1,sp))*.85-DIVE_BASE}else if(airT>.15||v[1]>3)setA(v[1]<-24?'aerial':'airidle')}
   else if(sp<.6)setA('idle');
@@ -1330,6 +1353,8 @@ function update(dt){time+=dt;
     const sp=Math.hypot(pl.v[0],pl.v[2]);const heading=pl.cling?Math.atan2(-pl.cling.n[0],-pl.cling.n[1]):sp>1.5?Math.atan2(pl.v[0],pl.v[2]):pl.face;
     pl.face+=angD(heading-pl.face)*(1-Math.exp(-dt*(pl.cling?23:14)));
     anchor=pl.web||pl.zip?null:findAnchor();
+    $('landBtn').textContent=pl.cling?'Down':pl.ground?'Stop':'Land';
+    $('landBtn').classList.toggle('active',landing());
     const label=pl.cling?(camPitch>.82?'Down':'Climb'):pl.web?(inWindow()?'Let go!':'Swing'):pl.ground?'Run':camPitch>=DIVE_PITCH?'Dive':'Swing';
     $('swing').classList.toggle('gold',!!pl.web&&inWindow());if($('swing').textContent!==label)$('swing').textContent=label;
     const bp=[pl.p[0],pl.p[1]+1,pl.p[2]];
@@ -1461,6 +1486,30 @@ function render(dt){
 
 // ---------- HUD ----------
 function proj(p){const e=VP.elements,x=e[0]*p[0]+e[4]*p[1]+e[8]*p[2]+e[12],y=e[1]*p[0]+e[5]*p[1]+e[9]*p[2]+e[13],w=e[3]*p[0]+e[7]*p[1]+e[11]*p[2]+e[15];return w<=0?null:[(x/w*.5+.5)*W,(1-(y/w*.5+.5))*H,w]}
+// Predict contact without mutating the runner. Recompute while steering.
+function landingPoint(){
+ const p=pl.p.slice(),v=pl.v.slice(),dt=1/40;
+ for(let j=0;j<176;j++){
+  const old=p[1];airBrake(v,dt);v[1]-=32*dt;
+  const speed=len3(...v);if(speed>PERK.vmax)for(let k=0;k<3;k++)v[k]*=PERK.vmax/speed;
+  for(let k=0;k<3;k++)p[k]+=v[k]*dt;
+  let top=p[1]<=0?0:-Infinity,wall=false;
+  nearB(p[0],p[2],2,b=>{
+   if(p[0]+.45<=b.x0||p[0]-.45>=b.x1||p[2]+.45<=b.z0||p[2]-.45>=b.z1||p[1]>=b.h||p[1]+1.8<=b.y0)return;
+   if(v[1]<=2&&old>=b.h-1.35)top=Math.max(top,b.h);else wall=true
+  });
+  if(wall||Number.isFinite(top))return {p:[p[0],wall?p[1]+1:top+.15,p[2]],wall}
+ }
+}
+function drawLanding(){
+ const hit=landingPoint();if(!hit)return;
+ const m=proj(hit.p);if(!m)return;
+ const x=clamp(m[0],24,W-24),y=clamp(m[1],82,H-(touchFly()?96:32));
+ hx.save();hx.strokeStyle=hx.fillStyle=hit.wall?'#ffbc55':'#64ffe3';hx.lineWidth=2.5;
+ hx.shadowColor='#00161d';hx.shadowBlur=4;hx.beginPath();hx.ellipse(x,y,18,hit.wall?17:8,0,0,7);hx.stroke();
+ hx.beginPath();hx.arc(x,y,3,0,7);hx.fill();hx.textAlign='center';hx.font='800 12px Nunito,sans-serif';
+ hx.fillText(hit.wall?'WALL':m[1]>y?'BELOW':'LAND',x,y-(hit.wall?23:14));hx.restore()
+}
 function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(state==='menu'||state==='locker'||state==='report')return;
   if(speedFX>.05){const n=28,cx=W/2,cy=H/2,R0=Math.hypot(W,H)*.5;hx.save();hx.lineCap='round';for(let i=0;i<n;i++){const a=(i/n)*TAU+Math.sin(i*91.7+Math.floor(time*20)*1.3)*.2,r1=R0*(.55+((i*37+Math.floor(time*24)*13)%17)/17*.3),r2=r1+R0*(.12+.18*speedFX);
     hx.strokeStyle=`rgba(255,255,255,${.22*speedFX})`;hx.lineWidth=1.5+speedFX*1.5;hx.beginPath();hx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);hx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);hx.stroke()}hx.restore()}
@@ -1474,8 +1523,10 @@ function drawHud(){hx.setTransform(DPR,0,0,DPR,0,0);hx.clearRect(0,0,W,H);if(sta
     hx.fillStyle=g?'#fff':'#c6ff3d';hx.shadowColor='#000';hx.shadowBlur=6;hx.beginPath();hx.arc(u(ph),y,g?8:6,0,7);hx.fill();hx.shadowBlur=0;
     hx.font="800 13px Nunito,sans-serif";hx.textAlign='center';hx.fillStyle=g?'#ffd84a':'#ffffffaa';hx.fillText(g?(touchFly()?'LET GO!':'RELEASE!'):combo>0?`Perfect × ${combo}`:'let go in the gold',W/2,y-16)}
   if(time-perfT<.35){hx.fillStyle=`rgba(255,216,74,${(.35-(time-perfT))*.5})`;hx.fillRect(0,0,W,H)}
-  if(anchor&&!pl.cling){const s=proj(anchor);if(s){hx.strokeStyle='#c6ff3d';hx.lineWidth=2.5;hx.shadowColor='#000';hx.shadowBlur=4;hx.beginPath();hx.arc(s[0],s[1],9,0,7);hx.stroke();hx.beginPath();hx.arc(s[0],s[1],2.5,0,7);hx.fillStyle='#c6ff3d';hx.fill();hx.shadowBlur=0}}
-  if(!pl.cling&&!pl.web&&!pl.zip){const cp=Math.cos(camPitch),a=[pl.p[0]+Math.sin(camYaw)*cp*30,pl.p[1]+1.6+(.12-Math.sin(camPitch))*30,pl.p[2]+Math.cos(camYaw)*cp*30],s=proj(a);
+  const aimingLand=landing()&&!pl.ground&&!pl.cling&&!pl.zip&&!pl.vault;
+  if(aimingLand)drawLanding();
+  if(anchor&&!pl.cling&&!aimingLand){const s=proj(anchor);if(s){hx.strokeStyle='#c6ff3d';hx.lineWidth=2.5;hx.shadowColor='#000';hx.shadowBlur=4;hx.beginPath();hx.arc(s[0],s[1],9,0,7);hx.stroke();hx.beginPath();hx.arc(s[0],s[1],2.5,0,7);hx.fillStyle='#c6ff3d';hx.fill();hx.shadowBlur=0}}
+  if(!aimingLand&&!pl.cling&&!pl.web&&!pl.zip){const cp=Math.cos(camPitch),a=[pl.p[0]+Math.sin(camYaw)*cp*30,pl.p[1]+1.6+(.12-Math.sin(camPitch))*30,pl.p[2]+Math.cos(camYaw)*cp*30],s=proj(a);
     if(s){const dv=camPitch>=DIVE_PITCH&&!pl.ground;hx.strokeStyle=dv?'#ffd84a':'#ffffffd8';hx.lineWidth=2;hx.shadowColor='#000';hx.shadowBlur=4;hx.beginPath();hx.arc(clamp(s[0],20,W-20),clamp(s[1],20,H-20),dv?8:6,0,7);hx.stroke();hx.shadowBlur=0}}
   if(course&&ringI<course.pts.length){const c=course.pts[ringI],s=proj(c),m=40;let x,y,off=!s||s[0]<m||s[0]>W-m||s[1]<m||s[1]>H-m;
     if(off){let dx,dy;if(s){dx=s[0]-W/2;dy=s[1]-H/2}else{const r=proj([2*camP[0]-c[0],2*camP[1]-c[1],2*camP[2]-c[2]]);dx=r?W/2-r[0]:0;dy=r?H/2-r[1]:1}
@@ -1516,7 +1567,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;adap
   if(state!=='play')$('big').textContent='';
   requestAnimationFrame(frame)}
 function menuCamLoading(){cam.position.set(0,60,-200);cam.lookAt(0,40,0);cam.updateMatrixWorld()}
-window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},get view(){return [viewYaw,viewPitch,camAuto,looking]},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
+window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},landingPoint,get view(){return [viewYaw,viewPitch,camAuto,looking]},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
   A,setA,heroRoot,get postOn(){return postOn},get save(){return save},addSparks,openLocker,lockerPick,get SIDE(){return SIDE},set SIDE(v){SIDE=v},draw:()=>draw(),set postOn(v){postOn=v},POST,heroPivot,get handBone(){return handBone},SPIRE,THREE,renderer,scene,cam3:cam,placements,TOK,get camYaw(){return camYaw},
   set dbg(v){dbgCam=v},MIS,update,get act(){return act},get actT(){return actT},updMissions,missionTarget,get save(){return save},physics,aimAt,set goHeld(v){goHeld=v},set freeze(v){freeze=v},get mixer(){return mixer},LINES,streetC,MID,HALF,LMK,inWindow,swingPhase,space(){if(pl.web)releaseWeb(true);else jumpQ=true},perfN:()=>perfN,get combo(){return combo},zoneName};
 requestAnimationFrame(frame);
