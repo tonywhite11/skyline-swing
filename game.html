@@ -690,8 +690,12 @@ function pose(dt){const f=POSE[curN]||POSE.idle,tg=f(ph),a=Math.min(1,dt*14);for
 // ---------- player & game state ----------
 const pl={p:[0,0,0],v:[0,0,0],face:0,ground:false,wall:null,web:null,zip:null,climb:0,dive:false,cling:null,lastWall:0,vault:null};
 let camYaw=0,camPitch=.25,camDist=7,fov=72;
-// camYaw/camPitch = where you steer (mouse). viewYaw/viewPitch = where the camera looks: in auto mode it glides behind your movement by itself.
-let viewYaw=0,viewPitch=.25,camAuto=save.camMode!=='mouse';
+// Guidance can steer the hero without driving the camera's pitch or zoom.
+let viewYaw=0,viewPitch=.25,camAuto=save.camMode!=='direct',looking=false;
+function manualView(){
+  if(!looking&&camAuto){camYaw=viewYaw;camPitch=viewPitch}
+  looking=true;
+}
 const angD=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,anchor=null,locked=false,lockFailed=false;
 const keys={};let jumpQ=false,goHeld=false,goT=0,webOff=-9;
@@ -714,7 +718,7 @@ function lineAction(){
  if(!course||state!=='play')return;
  if(!guided){
    if(!canLaunch())return;
-   guided=usedGuide=true;queued=false;
+   guided=usedGuide=true;queued=false;looking=false;
    camYaw=course.yaw;camPitch=mode==='run'?.2:.95;
    toast(touchFly()?'Tap the gold prompt':'Press F on gold');
  }else if(!queued&&approach()<205){
@@ -747,7 +751,7 @@ function showLine(){
 }
 $('lineBtn').onclick=lineAction;
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];applyPerks();ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);camPitch=viewPitch=k==='run'?.2:.95;countdown=3}
-function spawn(p,yaw){detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+function spawn(p,yaw){detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
 
 const touchFly=()=>document.body.classList.contains('touchFly');
 const compactInput=matchMedia('(pointer:coarse),(max-width:900px)');
@@ -760,7 +764,8 @@ function requestJump(){
  jumpBuffer=.16;jumpQ=true
 }
 function steerPixels(x,y,touch){
- takeOver();
+ if(!x&&!y)return;
+ takeOver();manualView();
  camYaw-=x*(touch?.0058:.0022);
  camPitch=clamp(camPitch+y*(touch?.0042:.0022),-1.1,1.35)
 }
@@ -839,7 +844,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(['KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
   if(e.code==='KeyE')zip();
-  if(e.code==='KeyC'){camAuto=!camAuto;save.camMode=camAuto?'auto':'mouse';store();toast(camAuto?'Camera: smooth':'Camera: direct')}
+  if(e.code==='KeyC'&&!e.repeat){camAuto=!camAuto;looking=false;save.camMode=camAuto?'behind':'direct';store();toast(camAuto?'Camera: behind':'Camera: direct')}
   if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1301,7 +1306,7 @@ function zoneName(x,z){const i=(x+HALF-ST-S/2)/P,j=(z+HALF-ST-S/2)/P;let best=Ma
 let toastT=0;function toast(t,warn){$('toast').textContent=t;$('toast').style.color=warn?'#ffb3c9':'';$('toast').style.opacity=1;toastT=1.1}
 function update(dt){time+=dt;
   if(state==='play'){
-    showLine();const turn=(key('ArrowLeft')-key('ArrowRight'))*(course?3.96:2.2)*dt;camYaw+=turn;camPitch=clamp(camPitch+(key('ArrowDown')-key('ArrowUp'))*1.6*dt,-1.1,1.35);
+    showLine();if(key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))manualView();const turn=(key('ArrowLeft')-key('ArrowRight'))*(course?3.96:2.2)*dt;camYaw+=turn;camPitch=clamp(camPitch+(key('ArrowDown')-key('ArrowUp'))*1.6*dt,-1.1,1.35);
     if(countdown>0){countdown-=dt;$('big').textContent=countdown>0?Math.ceil(countdown):'';if(countdown<=0){toast('Go!');}}
     else{
       bank+=dt;
@@ -1362,16 +1367,25 @@ function sweep(o,d,max,r){let best=max;const mx=o[0]+d[0]*max/2,mz=o[2]+d[2]*max
     if(t1<0)return;const t=Math.max(0,t0);if(t<best)best=t});
   if(d[1]<0){const t=(o[1]-r)/(-d[1]);if(t<best)best=Math.max(0,t)}
   return best}
-function followView(dt){const v=pl.v,hs=Math.hypot(v[0],v[2]);
-  if(!camAuto){viewYaw=camYaw;viewPitch=pl.cling?clamp(camPitch,-.56,.28):camPitch;return}
-  // Keep steering, aiming and the view aligned. Ease small hand movements.
-  const blend=1-Math.exp(-dt*(course?12:touchFly()?20:26));
-  viewYaw+=angD(camYaw-viewYaw)*blend;
-  const pitch=course&&pl.dive?camPitch-.09:pl.cling?clamp(camPitch,-.42,.42)-.14:camPitch;
-  viewPitch+=(pitch-viewPitch)*blend}
-function camera(dt){const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]],sp=len3(...pl.v);followView(dt);
-  camDist=lerp(camDist,6.1+sp*.045+(touchFly()?.9:0),Math.min(1,dt*3));fov=lerp(fov,clamp(69+sp*.16,69,83),Math.min(1,dt*3));
-  const cp=Math.cos(viewPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(viewPitch),Math.cos(viewYaw)*cp];
+function followView(dt){
+ if(!camAuto){viewYaw=camYaw;viewPitch=camPitch;return}
+ // Let a deliberate look lead the turn. Resume following once the runner lines up.
+ if(looking&&!guided&&!flight){
+   viewYaw=camYaw;viewPitch=camPitch;
+   if(!pl.cling&&Math.abs(angD(pl.face-viewYaw))<.035)looking=false;
+   return;
+ }
+ // During ordinary play, keep the chase axis fixed through lateral swings,
+ // strafing, vaults and wall impacts. Only a guided turn can rotate it.
+ if(!guided&&!flight)return;
+ const delta=angD(pl.face-viewYaw);
+ const rate=pl.cling?3.1:4.6;
+ viewYaw+=clamp(delta*(1-Math.exp(-dt*12)),-rate*dt,rate*dt);
+}
+function camera(dt){
+ const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]];followView(dt);
+ camDist=touchFly()?8:7.1;fov=72;
+ const cp=Math.cos(viewPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(viewPitch),Math.cos(viewYaw)*cp];
   let free=Math.max(0,sweep(tgt,[-f[0],-f[1],-f[2]],camDist,CAM_R)-.05);
   // The wide probe brushes rooftop trim. Check the actual near plane before
   // retracting, then try an elevated sightline if a wall still blocks the view.
@@ -1386,15 +1400,11 @@ function camera(dt){const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]],sp=len3(...pl.v);fo
       }
     }
   }
-  // A tight alley can block the trailing camera during a vertical launch.
-  if(job&&free<2.5){
-    const high=[.12*Math.sin(viewYaw),-Math.sqrt(1-.12*.12),.12*Math.cos(viewYaw)];
-    const room=sweep(tgt,high.map(k=>-k),camDist,.19)-.08;
-    if(room>free){f.splice(0,3,...high);free=room}
-  }
+  // Retract along the sightline without swinging over the hero.
   camCur=free<camCur?free:lerp(camCur,free,1-Math.exp(-dt*7));
   camP=[tgt[0]-f[0]*camCur,tgt[1]-f[1]*camCur,tgt[2]-f[2]*camCur];hideHero=camCur<.7;
-  shake=Math.max(0,shake-dt*1.6);cam.position.set(...camP);if(shake>0){const k=shake*shake;cam.position.x+=(Math.random()-.5)*k;cam.position.y+=(Math.random()-.5)*k;cam.position.z+=(Math.random()-.5)*k}cam.lookAt(tgt[0]+f[0]*4,tgt[1]+f[1]*4+.6,tgt[2]+f[2]*4);
+  shake=0;cam.position.set(...camP);
+  cam.lookAt(camP[0]+f[0]*11,camP[1]+f[1]*11+.6,camP[2]+f[2]*11);
   if(dbgCam){const [d,yaw,h]=dbgCam;hideHero=false;cam.position.set(pl.p[0]+Math.sin(yaw)*d,pl.p[1]+h,pl.p[2]+Math.cos(yaw)*d);cam.lookAt(pl.p[0],pl.p[1]+1,pl.p[2])}
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();VP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)}
@@ -1433,7 +1443,9 @@ function draw(){if(!postOn){renderer.setRenderTarget(null);renderer.render(scene
   bl.t.value=Q.c.texture;bl.dir.value.set(0,1.5/Q.c.height);Q.pass(Q.blur,Q.d);
   const u=Q.comp.uniforms;u.t.value=Q.main.texture;u.b1.value=Q.a.texture;u.b2.value=Q.d.texture;u.speed.value=speedFX;Q.pass(Q.comp,null)}
 function render(dt){
-  heroRoot.position.set(...pl.p);heroRoot.rotation.y=pl.face;heroRoot.visible=!hideHero;
+  heroRoot.position.set(...pl.p);// Absorb lateral momentum as a body lean rather than orbiting the runner.
+  const chasePose=camAuto&&!guided&&!flight&&!pl.cling&&!looking;
+  heroRoot.rotation.y=chasePose?viewYaw+clamp(angD(pl.face-viewYaw),-.32,.32):pl.face;heroRoot.visible=!hideHero;
   // on a wall, slide the visible body onto the real (often rounded) surface behind the collision box
   let snap=0;if(pl.cling){_v.set(pl.p[0],pl.p[1]+1.2,pl.p[2]);snapRay.set(_v,_d.set(-pl.cling.n[0],0,-pl.cling.n[1]));const h=snapRay.intersectObjects(cityIMs,false)[0];if(h)snap=clamp(h.distance-.38,0,3.5)}
   heroPivot.position.z=lerp(heroPivot.position.z,snap,Math.min(1,dt*12));
@@ -1504,7 +1516,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;adap
   if(state!=='play')$('big').textContent='';
   requestAnimationFrame(frame)}
 function menuCamLoading(){cam.position.set(0,60,-200);cam.lookAt(0,40,0);cam.updateMatrixWorld()}
-window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
+window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},get view(){return [viewYaw,viewPitch,camAuto,looking]},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
   A,setA,heroRoot,get postOn(){return postOn},get save(){return save},addSparks,openLocker,lockerPick,get SIDE(){return SIDE},set SIDE(v){SIDE=v},draw:()=>draw(),set postOn(v){postOn=v},POST,heroPivot,get handBone(){return handBone},SPIRE,THREE,renderer,scene,cam3:cam,placements,TOK,get camYaw(){return camYaw},
   set dbg(v){dbgCam=v},MIS,update,get act(){return act},get actT(){return actT},updMissions,missionTarget,get save(){return save},physics,aimAt,set goHeld(v){goHeld=v},set freeze(v){freeze=v},get mixer(){return mixer},LINES,streetC,MID,HALF,LMK,inWindow,swingPhase,space(){if(pl.web)releaseWeb(true);else jumpQ=true},perfN:()=>perfN,get combo(){return combo},zoneName};
 requestAnimationFrame(frame);
