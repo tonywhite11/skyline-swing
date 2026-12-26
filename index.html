@@ -28,7 +28,7 @@ iframe{display:block;border:0;flex:1;width:100%;min-height:0;min-width:0;backgro
 <script>
 const game = document.querySelector('iframe');
 game.addEventListener('load', () => game.focus(), {once:true});
-const params = new URLSearchParams(location.search);params.set('camera','race4');
+const params = new URLSearchParams(location.search);params.set('camera','city5');
 game.src = './game.html?' + params + location.hash;
 </script>
 </body>

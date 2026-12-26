@@ -147,7 +147,7 @@ body:has(.menu.on) #lineBtn{display:none}
 <canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> camera / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
@@ -167,12 +167,12 @@ body:has(.menu.on) #lineBtn{display:none}
   <div class="wordmark"><h1>Skyline <i>Swing</i></h1></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
   <div class="guideTouch"><b>Drag</b> to aim. Hold <b>Run</b> to swing. Release in gold for a boost. Hold Jump for height. Hold Land and drag to steer your descent. On walls, hold Land to crawl down.</div><div class="ctrls">
-    <div><b>Mouse</b> steer: look up to aim or down to dive</div><div><b>Hold W or click</b> run and swing</div>
+    <div><b>Mouse</b> camera only / <b>Arrows</b> steer and aim</div><div><b>Hold W or click</b> run and swing</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
-    <div><b>Look down</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or look at it to climb</div>
+    <div><b>Down arrow</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or steer into it to climb</div>
   </div>
   <div class="row" style="align-items:center"><button class="btn alt" id="lockerBtn">Locker: suits &amp; webs</button><span class="spk" id="menuSparks"></span><span class="note" id="menuGoal"></span></div>
-  <p class="note desktopOnly">Hold Shift and steer to land · Hold Space for height · E to zip · C camera · R to restart · Esc to pause and release the mouse</p>
+  <p class="note desktopOnly">Hold Shift and steer to land · Hold Space for height · E to zip · C resets camera · R to restart · Esc to pause and release the mouse</p>
 </div></div>
 <div class="menu" id="locker"><div class="panel lockp">
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="font-size:46px">Locker</h1><span class="spk" id="lkSparks"></span></div>
@@ -691,11 +691,13 @@ function pose(dt){const f=POSE[curN]||POSE.idle,tg=f(ph),a=Math.min(1,dt*14);for
 const pl={p:[0,0,0],v:[0,0,0],face:0,ground:false,wall:null,web:null,zip:null,climb:0,dive:false,cling:null,lastWall:0,vault:null};
 let camYaw=0,camPitch=.25,camDist=7,fov=72;
 // Guidance can steer the hero without driving the camera's pitch or zoom.
-let viewYaw=0,viewPitch=.25,camAuto=save.camMode!=='direct',looking=false;
-function manualView(){
-  if(!looking&&camAuto){camYaw=viewYaw;camPitch=viewPitch}
-  looking=true;
+let viewYaw=0,viewPitch=.28,camAuto=true,looking=false;
+let orbit=0,eyePitch=null;
+function resetView(){
+  orbit=0;eyePitch=null;viewYaw=camYaw;
+  viewPitch=mode==='drop'&&camPitch>.5?.95:.28
 }
+function manualView(){looking=true}
 const angD=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,anchor=null,locked=false,lockFailed=false;
 const keys={};let jumpQ=false,goHeld=false,goT=0,webOff=-9;
@@ -751,7 +753,7 @@ function showLine(){
 }
 $('lineBtn').onclick=lineAction;
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];applyPerks();ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);camPitch=viewPitch=k==='run'?.2:.95;countdown=3}
-function spawn(p,yaw){clearMotion();detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+function spawn(p,yaw){orbit=0;eyePitch=null;clearMotion();detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
 
 const touchFly=()=>document.body.classList.contains('touchFly');
 const compactInput=matchMedia('(pointer:coarse),(max-width:900px)');
@@ -850,13 +852,16 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(['ShiftLeft','ShiftRight','KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
   if(e.code==='KeyE')zip();
-  if(e.code==='KeyC'&&!e.repeat){camAuto=!camAuto;looking=false;save.camMode=camAuto?'behind':'direct';store();toast(camAuto?'Camera: behind':'Camera: direct')}
+  if(e.code==='KeyC'&&!e.repeat){resetView();toast('Camera centered')}
   if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===0)goHeld=true;if(e.button===2)zip()});
 addEventListener('mouseup',e=>{if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
-addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&!(lockFailed&&!touchFly()&&e.buttons===1)))return;if(guided&&Math.abs(e.movementX)+Math.abs(e.movementY)<=2)return;steerPixels(e.movementX,e.movementY,false)});
+addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&!(lockFailed&&!touchFly()&&e.buttons===1)))return;if(!e.movementX&&!e.movementY)return;
+  orbit=angD(orbit-e.movementX*.002);
+  if(e.movementY)eyePitch=clamp((eyePitch??viewPitch)+e.movementY*.002,.06,1.15)
+});
 const key=c=>keys[c]?1:0;
 
 // ---------- audio ----------
@@ -967,13 +972,13 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
   }
   jumpQ=false;
   if(!pl.zip&&!pl.cling&&!pl.dive)v[1]-=32*dt;
-  // Manual race controls: bank toward the player's heading and trim height
+  // Manual race and mission controls: bank toward the player's heading and trim height
   // with pitch. Never read ring coordinates or steer for the player.
-  if(manual&&course&&go&&!brake&&!pl.ground&&!pl.cling&&!pl.vault&&!pl.zip&&!pl.dive&&time>=detachUntil){
+  if(manual&&(course||job)&&go&&!brake&&!pl.ground&&!pl.cling&&!pl.vault&&!pl.zip&&!pl.dive&&time>=detachUntil){
     const speed=Math.hypot(v[0],v[2]),yaw=Math.atan2(v[0],v[2]);
     const delta=angD(camYaw-yaw),turn=clamp(delta*(1-Math.exp(-6*dt)),-2.6*dt,2.6*dt);
     v[0]=Math.sin(yaw+turn)*speed;v[2]=Math.cos(yaw+turn)*speed;
-    if(mode==='run'){
+    if(mode==='run'||job){
       const trim=clamp((.2-camPitch)*80,-22,24);
       v[1]+=clamp((trim-v[1])*4.5,-55,55)*dt
     }
@@ -1127,7 +1132,7 @@ function clearJob(){
 function board(){
  showMenu();$('menu').classList.remove('on');$('calls').classList.add('on');
  $('callTotal').textContent=doneN()+' / 12 complete';
- $('instructions').textContent='Reach the target yourself or '+(touchFly()?'tap the meter':'press F')+' when the white bar hits green for a web boost. Clear a district for 250 bonus sparks. Finish without boosts to earn an Ace badge.';
+ $('instructions').textContent='Swing into range to unlock a boost, then '+(touchFly()?'tap the meter':'press F')+' when the white bar hits green for a web boost. Clear a district for 250 bonus sparks. Finish without using boosts to earn an Ace badge.';
  $('districts').innerHTML=DIST.map((district,d)=>{
    const list=[0,1,2].map(k=>byId(d*3+k));
    return '<section class="district"><h3>'+district+' <small>'+list.filter(complete).length+'/3</small></h3>'+list.map(m=>{
@@ -1145,22 +1150,36 @@ $('nextJob').onclick=()=>nextJob?dispatch(nextJob):board();
 function dispatch(m){
  begin('free');
  m.again=true;resetMis(m);
- const rescue=m.type==='rescue',t=missionTarget(m);
+ const rescue=m.type==='rescue';let t=missionTarget(m);
  let origin;
  if(rescue){
    // Launch from a separate, unobstructed roof in the same neighborhood.
    const options=blds.filter(b=>b.kind===0&&b.h>16&&b.h<78&&b.x1-b.x0>7&&b.z1-b.z0>7)
      .map(b=>[(b.x0+b.x1)/2,b.h,(b.z0+b.z1)/2])
      .filter(p=>{const d=Math.hypot(p[0]-t[0],p[2]-t[2]);return d>55&&d<140&&!inside(p[0],p[1]+.25,p[2])});
-   options.sort((a,b)=>Math.abs(a[1]-t[1])-Math.abs(b[1]-t[1]));
+   // Avoid dispatching into a tower taller than both roofs.
+   const cost=p=>{
+     let obstruction=0;
+     for(let i=1;i<32;i++){
+       const u=i/32;
+       obstruction=Math.max(obstruction,topH(lerp(p[0],t[0],u),lerp(p[2],t[2],u))-lerp(p[1],t[1],u)-8)
+     }
+     return obstruction*3+Math.abs(p[1]-t[1])+Math.abs(Math.hypot(t[0]-p[0],t[2]-p[2])-85-m.d*13)*.2
+   };
+   options.sort((a,b)=>cost(a)-cost(b));
    origin=options[0]||pl.p.slice()
  }else{
-   const [i,j]=m.n0;
+   // Perimeter roads only have anchors on one side. Stage the pursuit inland.
+   const i=m.n0[0],j=m.n0[1]===N?N-4:m.n0[1]===0?4:m.n0[1];
+   if(j!==m.n0[1]){
+     m.a=[i,j];m.b=[i,j];m.p=[streetC(i),m.start[1],streetC(j)];
+     m.mesh.position.set(...m.p);t=missionTarget(m)
+   }
    origin=[streetC(i+(i>MID?-2:2)),0,streetC(j)]
  }
  spawn(origin,Math.atan2(t[0]-origin[0],t[2]-origin[2]));
  const limit=(rescue?85:75)-m.d*7;
- job={m,limit,xp:save.xp||0,cash:save.sparks||0,elapsed:0,miss:0,shots:0,locks:0,need:rescue?2:2+Math.floor((m.d+(m.type==='car'?1:0))/2),cool:0,phase:0,stun:false};
+ job={m,limit,linked:false,range:rescue?48-m.d*4:72-m.d*8,xp:save.xp||0,cash:save.sparks||0,elapsed:0,miss:0,shots:0,locks:0,need:rescue?2:2+Math.floor((m.d+(m.type==='car'?1:0))/2),cool:0,phase:0,stun:false};
  act=m;actT=limit;countdown=2.5;$('pauseJobs').hidden=false;
  $('big').textContent='3';updateCast();
 }
@@ -1173,7 +1192,7 @@ function report(m,success,bonus=0){
  const key='job'+m.id,old=save.best[key];
  if(success&&!j.shots){save.best['ace'+m.id]=true;store()}
  if(success&&(!old||j.elapsed<old)){save.best[key]=j.elapsed;store()}
- $('dispatchResult').textContent=success?(!j.shots?'Ace!  ':'')+j.elapsed.toFixed(1)+' s  ·  '+(old&&old<=j.elapsed?'Best '+old.toFixed(1)+' s':'Personal best!'):'Try the web boost when the bar hits green.';
+ $('dispatchResult').textContent=success?(!j.shots?'Ace!  ':'')+j.elapsed.toFixed(1)+' s  ·  '+(old&&old<=j.elapsed?'Best '+old.toFixed(1)+' s':'Personal best!'):'Close in first, then boost when the bar hits green.';
  $('jobStats').textContent=success?(bonus?DIST[m.d]+' secured! +250 district bonus. ':'')+doneN()+'/12 complete · '+j.miss+' missed boost'+(j.miss===1?'':'s')+' · +'+((save.xp||0)-j.xp)+' XP · +'+((save.sparks||0)-j.cash)+' sparks':names[m.id]+' · '+j.miss+' missed boost'+(j.miss===1?'':'s')+'. Your progress is safe.';
  nextJob=success?Array.from({length:12},(_,i)=>byId((m.id+i+1)%12)).find(q=>!complete(q)):m;
  $('nextJob').textContent=!success?'Retry':nextJob?'Next mission':'All missions';
@@ -1190,18 +1209,31 @@ function updateCast(){
  const b=$('tether');b.hidden=!job||state!=='play';if(b.hidden)return;
  const j=job,m=j.m,g=gauge(),moving=m.type!=='rescue';
  const action=moving?(m.type==='car'?'Web tires':'Jam drone')+' '+j.locks+'/'+j.need:m.carry?'Reach ambulance':'Grab survivor';
+ const [x,y,z]=missionTarget(m),dx=x-pl.p[0],dy=y-pl.p[1]-1,dz=z-pl.p[2];
+ const distance=Math.hypot(dx,dy,dz);
+ if(countdown<=0&&distance<=j.range)j.linked=true;
+ const strip=$('pulse');
+ strip.hidden=!j.linked;strip.style.display=j.linked?'':'none';
+ if(!j.linked){
+   b.classList.remove('ready');
+   const err=angD(Math.atan2(dx,dz)-camYaw);
+   const cue=Math.abs(err)>.26?(err<0?'Turn right':'Turn left'):Math.abs(dy)>7?(dy>0?'Aim higher':'Aim lower'):'Straight ahead';
+   $('castText').textContent=cue+' / '+Math.ceil(distance)+' m';
+   $('castHint').textContent=(touchFly()?'Hold Run/Swing':'Hold W')+' - boost within '+j.range+' m';
+   return
+ }
  const busy=flight||j.cool>0||countdown>0;
  b.classList.toggle('ready',!busy&&g.ready);
  $('castText').textContent=flight?'Web boost':(touchFly()?'':'F  ·  ')+action;
  $('castHint').textContent=flight?'Closing in…':j.cool>0?'Miss! -1.5 seconds':(touchFly()?'Tap here':'Press F')+' when the bar hits green';
- const strip=$('pulse');strip.firstElementChild.style.left=(g.center-g.width/2)*100+'%';
+ strip.firstElementChild.style.left=(g.center-g.width/2)*100+'%';
  strip.firstElementChild.style.width=g.width*100+'%';strip.lastElementChild.style.left=g.pos*100+'%'
 }
 $('tether').onpointerdown=e=>{e.preventDefault();cast()};
 function cast(){
- if(!job||!act||flight||job.cool>0||state!=='play'||countdown>0)return;
+ if (!job||!job.linked||!act||flight||job.cool>0||state!=='play'||countdown>0)return;
  const j=job,m=j.m,g=gauge();j.shots++;
- if(!g.ready){j.miss++;j.cool=.65;actT-=1.5;sfx('thud');return}
+ if(!g.ready){j.miss++;j.cool=.65;j.elapsed+=1.5;actT-=1.5;sfx('thud');return}
  j.locks++;j.phase=0;
  if(m.type!=='rescue'){
    j.stun=j.locks>=j.need;
@@ -1286,13 +1318,13 @@ function carNext(m){const [i,j]=m.b,opts=[];for(const [di,dj] of [[1,0],[-1,0],[
 function updMissions(dt){if(!MIS.length)return;
   if(job){
     job.elapsed+=dt;job.cool=Math.max(0,job.cool-dt);
-    if(!flight&&!job.cool)job.phase+=dt*(.61+.065*job.m.d+(job.m.type==='chase'?.065*job.locks:0));
+    if(job.linked&&!flight&&!job.cool)job.phase+=dt*(.61+.065*job.m.d+(job.m.type==='chase'?.065*job.locks:0));
   }
   for(const m of MIS)if(!job&&!m.again&&m.backT!=null&&time>m.backT&&act!==m&&(save.missions||[]).includes(m.id)){m.again=true;resetMis(m);toast(`New call: ${m.title} in ${DIST[m.d]}`)}const hp=[pl.p[0],pl.p[1]+1,pl.p[2]];
   if(bigT>0){bigT-=dt;if(bigT<=0&&countdown<=0)$('big').textContent=''}
   for(const m of MIS){if(isDone(m)||(job&&job.m!==m))continue;
     if(m.type==='rescue'){if(!m.carry&&Math.hypot(hp[0]-m.civ[0],hp[2]-m.civ[2])<6&&Math.abs(hp[1]-m.civ[1]-1)<4&&(!act||act===m)){m.carry=true;m.ambM.visible=true;
-        if(job){if(flight)pl.v=[0,0,0];flight=null;job.phase=0;toast('Safe! Now reach the green ambulance');sfx('boost')}
+        if(job){if(flight)pl.v=[0,0,0];flight=null;job.phase=0;job.linked=false;toast('Safe! Now reach the green ambulance');sfx('boost')}
         else startMis(m,'Got them! Get them to the ambulance');burst(hp,'#ffffff',25,8)}
       if(m.carry&&Math.hypot(hp[0]-m.amb[0],hp[2]-m.amb[2])<8&&pl.p[1]<5)winMis(m,'Rescued!')}
     else{const dist=len3(hp[0]-m.p[0],hp[1]-m.p[1],hp[2]-m.p[2]);
@@ -1318,6 +1350,12 @@ function markOn(c,col,label,arrow){const s=proj(c),m=44;const off=!s||s[0]<m||s[
   hx.font='800 13px Nunito,sans-serif';hx.textAlign='center';hx.lineWidth=3;hx.strokeStyle='#000b';hx.strokeText(label,s[0],s[1]-34);hx.fillStyle=col;hx.fillText(label,s[0],s[1]-34)}
 function missionHud(mp,cx,cy,R0){if(!MIS.length)return;
   for(const m of MIS){if(isDone(m)||(act&&act!==m))continue;const t=missionTarget(m),col=m.type==='rescue'&&m.carry?MCSS.drop:MCSS[m.type];let [x,y]=mp(t[0],t[2]);const d=Math.hypot(x-cx,y-cy);if(d>R0-7){x=cx+(x-cx)/d*(R0-7);y=cy+(y-cy)/d*(R0-7)}
+    if(job&&act===m&&m.dir&&!job.stun){
+      const [a,b]=mp(t[0]+m.dir[0]*50,t[2]+m.dir[1]*50),[u,v]=mp(t[0],t[2]);
+      hx.save();hx.translate(x,y);hx.rotate(Math.atan2(b-v,a-u));
+      hx.fillStyle=col;hx.strokeStyle='#071328';hx.lineWidth=1.5;
+      hx.beginPath();hx.moveTo(17,0);hx.lineTo(6,5);hx.lineTo(6,-5);hx.closePath();hx.fill();hx.stroke();hx.restore()
+    }
     hx.fillStyle=col;hx.strokeStyle='#000';hx.lineWidth=1.5;hx.beginPath();hx.arc(x,y,act===m?6:4.5,0,7);hx.fill();hx.stroke()}}
 function missionMarks(){if(!MIS.length)return;
   for(const m of MIS){if(isDone(m)||(act&&act!==m))continue;const t=missionTarget(m),d=Math.round(len3(t[0]-pl.p[0],t[1]-pl.p[1],t[2]-pl.p[2]));if(!act&&d>450)continue;
@@ -1404,10 +1442,16 @@ function sweep(o,d,max,r){let best=max;const mx=o[0]+d[0]*max/2,mz=o[2]+d[2]*max
   if(d[1]<0){const t=(o[1]-r)/(-d[1]);if(t<best)best=Math.max(0,t)}
   return best}
 function followView(dt){
- if(!camAuto){viewYaw=camYaw;viewPitch=camPitch;return}
+ // Mouse orbit is visual only. Never feed the view back into movement.
+ if(!touchFly()){
+   viewYaw=camYaw+orbit;
+   const pitch=eyePitch??clamp(camPitch,.28,.95);
+   viewPitch=lerp(viewPitch,pitch,1-Math.exp(-dt*13));
+   return
+ }
  // Let a deliberate look lead the turn. Resume following once the runner lines up.
  if(looking&&!guided&&!flight){
-   viewYaw=camYaw;viewPitch=camPitch;
+   viewYaw=camYaw;viewPitch=clamp(camPitch,.12,1.15);
    if(!pl.cling&&Math.abs(angD(pl.face-viewYaw))<.035)looking=false;
    return;
  }
@@ -1480,7 +1524,7 @@ function draw(){if(!postOn){renderer.setRenderTarget(null);renderer.render(scene
   const u=Q.comp.uniforms;u.t.value=Q.main.texture;u.b1.value=Q.a.texture;u.b2.value=Q.d.texture;u.speed.value=speedFX;Q.pass(Q.comp,null)}
 function render(dt){
   heroRoot.position.set(...pl.p);// Absorb lateral momentum as a body lean rather than orbiting the runner.
-  const chasePose=camAuto&&!guided&&!flight&&!pl.cling&&!looking;
+  const chasePose=touchFly()&&!guided&&!flight&&!pl.cling&&!looking;
   heroRoot.rotation.y=chasePose?viewYaw+clamp(angD(pl.face-viewYaw),-.32,.32):pl.face;heroRoot.visible=!hideHero;
   // on a wall, slide the visible body onto the real (often rounded) surface behind the collision box
   let snap=0;if(pl.cling){_v.set(pl.p[0],pl.p[1]+1.2,pl.p[2]);snapRay.set(_v,_d.set(-pl.cling.n[0],0,-pl.cling.n[1]));const h=snapRay.intersectObjects(cityIMs,false)[0];if(h)snap=clamp(h.distance-.38,0,3.5)}
