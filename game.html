@@ -139,15 +139,39 @@ body:has(.menu.on) #lineBtn{display:none}
 .touchFly:has(#tether:not([hidden])) #speed{bottom:177px}
 @media(max-width:600px){#districts{grid-template-columns:1fr;gap:9px}.district{padding:10px 12px}.job{min-height:46px;padding:7px 3px}#calls{padding:12px;touch-action:pan-y}#calls .panel{gap:10px}.district h3{font-size:16px}#calls .callBar:first-child{position:sticky;top:0;z-index:3;background:#09142af5;border-radius:10px;padding:8px}}
 @media(orientation:landscape) and (max-height:510px){.touchFly #tether{width:225px;left:22%;bottom:82px}.touchFly:has(#tether:not([hidden])) #speed{bottom:90px}}
+
+#navPad,#stick{display:none}
+.touchFly:not(:has(.menu.on)) #stick{display:grid;place-items:center;position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:94px;height:94px;border:2px solid #93fff699;border-radius:50%;background:#071731aa;touch-action:none;z-index:3}
+#stick i{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d6ffff,#13a2b3);pointer-events:none}
+.touchFly:not(:has(.menu.on)) #pilot{left:116px;gap:5px;right:6px}
+#pilot button{min-width:0;padding:0 3px}
+.touchFly:not(:has(.menu.on)) #navPad{display:flex;gap:5px;position:fixed;right:8px;bottom:max(85px,calc(76px + env(safe-area-inset-bottom)));z-index:3}
+#navPad button{height:42px;border-radius:20px;padding:0 12px;font-weight:800;background:#081937eb;color:white;border:1px solid #63e4ea;touch-action:none}
+#navPad button.active,#stick.fast{color:#102044;background:#ccff42}
+.touchFly #speed,.touchFly:has(#tether:not([hidden])) #speed{bottom:auto;top:78px;right:6px;font-size:14px}
+.touchFly #tether,.touchFly #lineBtn{left:50%;bottom:140px}
+@media(orientation:landscape) and (min-width:620px){.touchFly #tether,.touchFly #lineBtn{left:236px;width:218px;bottom:84px}}
+@media(max-width:480px){#pilot button{font-size:11px;height:50px}#pilot #swing{flex:1.45}#pilot #breakFly{flex:.6}}
+#prefs{display:grid;gap:12px;text-align:left;padding:16px;margin:10px 0;background:#101c3d;border-radius:16px;color:white}
+#prefs label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#prefs input{accent-color:#c6ff3d;max-width:44%}
+@media(max-height:510px){#pause .panel{gap:6px;width:min(590px,100%)!important}#pause h1{font-size:26px!important}#prefs{grid-template-columns:1fr 1fr;padding:10px;margin:0;font-size:13px}#tips{grid-column:1/-1}#pause .btn{padding:8px 14px}}
+@media(orientation:landscape) and (max-width:619px){
+ .touchFly #tether,.touchFly #lineBtn{left:25%;bottom:98px;width:180px;min-height:45px;padding:5px;font-size:12px}
+ .touchFly #castHint{font-size:10px}
+ .touchFly:not(:has(.menu.on)) #navPad{gap:3px}
+ #navPad button{padding:0 8px}
+ .touchFly:not(:has(.menu.on)) #stick{width:78px;height:78px}
+}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
+<canvas id="hud"></canvas><div id="stick" aria-label="Move, push fully to sprint"><i></i></div><div id="navPad"><button id="faceBtn">Face</button><button id="lookBtn">Look</button><button id="diveBtn">Dive</button></div><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> aim / <b>V</b> free look / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Middle mouse or Shift</b> land · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> aim / <b>V</b> free look / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Middle mouse or X</b> land · <b>Esc</b> pause</div>
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
@@ -166,13 +190,13 @@ body:has(.menu.on) #lineBtn{display:none}
 <div class="menu on" id="menu"><div class="panel">
   <div class="wordmark"><h1>Skyline <i>Swing</i></h1></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
-  <div class="guideTouch"><b>Drag</b> to aim. Hold <b>Run</b> to swing. Release in gold for a boost. Hold Jump for height. Hold Land and drag to steer your descent. On walls, hold Land to crawl down.</div><div class="ctrls">
-    <div><b>Mouse or arrows</b> aim and steer / <b>V</b> free look</div><div><b>Hold W or click</b> run and swing</div>
+  <div class="guideTouch"><b>Drag</b> to aim. Use the stick to move and push fully to sprint. Hold <b>Swing</b> to launch. Face aims at the target. Look toggles free look. Release in gold for a boost. Hold Jump for height. Hold Land and drag to steer your descent. On walls, hold Land to crawl down.</div><div class="ctrls">
+    <div><b>Mouse or arrows</b> aim and steer / <b>V</b> free look</div><div><b>WASD</b> move / <b>Shift</b> sprint / <b>E or click</b> swing</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
-    <div><b>Down arrow</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or steer into it to climb</div>
+    <div><b>Q</b> dive / <b>T</b> face target</div><div><b>Hit a wall</b> run along it, vault low roofs, or steer into it to climb</div>
   </div>
   <div class="row" style="align-items:center"><button class="btn alt" id="lockerBtn">Locker: suits &amp; webs</button><span class="spk" id="menuSparks"></span><span class="note" id="menuGoal"></span></div>
-  <p class="note desktopOnly">Hold Shift and steer to land · Hold Space for height · E to zip · C resets camera · R to restart · Esc to pause and release the mouse</p>
+  <p class="note desktopOnly">X or middle mouse to land · Hold Space for height · Right click to zip / Wheel to zoom · C resets camera · R to restart · Esc to pause and release the mouse</p>
 </div></div>
 <div class="menu" id="locker"><div class="panel lockp">
   <div class="row" style="justify-content:space-between;align-items:center"><h1 style="font-size:46px">Locker</h1><span class="spk" id="lkSparks"></span></div>
@@ -184,7 +208,13 @@ body:has(.menu.on) #lineBtn{display:none}
 </div></div>
 <div class="menu" id="pause"><div class="panel" style="width:min(420px,100%);text-align:center">
   <h1 style="font-size:48px">Paused</h1>
-  <div class="row" style="justify-content:center"><button class="btn" id="resume">Resume</button><button class="btn alt" id="restart">Restart</button><button class="btn alt" hidden id="pauseJobs">Missions</button><button class="btn alt" id="toMenu">Menu</button></div>
+<div id="prefs">
+<label>Look speed <output id="sval"></output><input id="sense" type="range" min=".4" max="2" step=".1"></label>
+<label>Camera distance <output id="zval"></output><input id="zoom" type="range" min="4" max="15" step=".1"></label>
+<label>Invert vertical look<input id="invert" type="checkbox"></label>
+<label>Follow travel direction<input id="follow" type="checkbox"></label>
+<small id="tips"></small></div>
+  <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" id="resume">Resume</button><button class="btn alt" id="restart">Restart</button><button class="btn alt" hidden id="pauseJobs">Missions</button><button class="btn alt" id="toMenu">Menu</button></div>
 </div></div>
 <div class="menu" id="result"><div class="panel" style="width:min(460px,100%);text-align:center">
   <p class="sub" id="rTitle"></p><p class="res" id="rTime"></p><div id="rMedal"></div><p class="sub" id="rBest"></p><p class="spk" id="rSpk" style="margin:0"></p>
@@ -210,7 +240,7 @@ const scene=new THREE.Scene();let postSize=()=>{};
 const cam=new THREE.PerspectiveCamera(72,1,.15,1450);
 const SUN=new THREE.Vector3(-.58,.21,-.78).normalize();
 const HOR=new THREE.Color('#ff996f'),ZEN=new THREE.Color('#242257');
-scene.fog=new THREE.Fog(new THREE.Color('#ce8191'),145,1030);
+scene.fog=new THREE.Fog(new THREE.Color('#bc86a1'),95,905);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{uSun:{value:SUN},uHor:{value:HOR},uZen:{value:ZEN},uT:{value:0}},
   vertexShader:`varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
@@ -223,14 +253,17 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(1600,32,16),new THREE.ShaderMa
    if(d.y<0.)c=uHor*.85;float s=max(dot(d,uSun),0.);
    if(d.y>0.){vec2 uv=d.xz/(d.y+.12)*.9+vec2(uT*.004,uT*.002);float cl=smoothstep(.52,.78,fbm(uv*1.6));cl*=smoothstep(0.,.18,d.y);
      vec3 cc=mix(vec3(.12,.089,.26),vec3(1.,.47,.22),pow(s,3.)*.8+.25)+vec3(1.,.6,.35)*pow(s,24.)*1.2;c=mix(c,cc,cl*.8);}
+   // Warm atmospheric scattering near the sun and a cool band above the skyline.
+   c+=vec3(.58,.21,.08)*exp(-abs(d.y-.09)*8.)*pow(s,5.);
+   c+=vec3(.045,.065,.16)*smoothstep(.08,.65,t);
    c+=vec3(1.,.8,.55)*pow(s,900.)*14.+vec3(1.,.72,.45)*pow(s,12.)*.5+vec3(1.,.55,.3)*pow(s,3.)*.12;gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
   }`}));
 sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
 {const es=new THREE.Scene(),m=new THREE.Mesh(new THREE.SphereGeometry(50,32,16),sky.material);es.add(m);const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02,.1,200).texture;pm.dispose()}
-scene.add(new THREE.HemisphereLight(0x91aaff,0x795274,1.03));
-const sun=new THREE.DirectionalLight(0xffad74,3.6);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0x9fbcff,0x825273,1.17));
+const sun=new THREE.DirectionalLight(0xffba7c,3.95);sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-110,right:110,top:110,bottom:-110,near:1,far:900});
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;scene.add(sun,sun.target);
 
@@ -590,7 +623,7 @@ function buildCourses(){
     const w2=W[Math.min(wi,W.length-1)];pointAlong(...w2)},150);
   let pts=ringsAlong(runSim.out,20,Math.round(1.5*20),runSim.out.length),rT=runSim.out[runSim.out.length-1].t;
   if(!runSim.done){console.warn('run trace did not finish',wi);pts=[];const per=4*(b-a),C=[[a,a],[b,a],[b,b],[a,b]];for(let t=0;t<20;t++){let s=(t+.6)/20*per,e=0;while(s>b-a){s-=b-a;e++}const A=C[e%4],B=C[(e+1)%4],u=s/(b-a);pts.push([A[0]+(B[0]-A[0])*u,24,A[1]+(B[1]-A[1])*u])}rT=60}
-  const run={name:'Skyline Run',key:'run',corners:W,pts,start:[a-6,0,a],yaw:Math.PI/2,medals:medals(rT),desc:'Hold Swing or W. Steer with drags or arrows. Aim up to climb, down to descend.',trace:{t:rT,done:runSim.done}};
+  const run={name:'Skyline Run',key:'run',corners:W,pts,start:[a-6,0,a],yaw:Math.PI/2,medals:medals(rT),desc:'Hold Swing, E or left click. Steer with drags or arrows. Aim up to climb, down to descend.',trace:{t:rT,done:runSim.done}};
   // The Drop: run off the Spire crown, dive (look down) toward the canyon east of the plaza, then swing out along it
   const st=[SPIRE.x+9,0,SPIRE.z],under=[];nearB(st[0],st[2],1,b=>{if(st[0]>b.x0&&st[0]<b.x1&&st[2]>b.z0&&st[2]<b.z1)under.push(b)});
   st[1]=Math.max(0,...under.filter(b=>!inside(st[0],b.h+.3,st[2])).map(b=>b.h));
@@ -601,7 +634,7 @@ function buildCourses(){
   // Keep each center within jumping distance of the flight that generated it.
   for(const q of [...dp,...pts])for(let k=0;k<2&&inside(q[0],q[1],q[2],2.5);k++)q[1]+=1.5;
   const dT=O[O.length-1].t;
-  const drop={name:'The Drop',key:'drop',ex,zs,pts:dp,start:st,yaw:yaw0,medals:medals(dT),desc:`Dive through ${dp.length} rings. Hold Swing or W. Drag up or hold Up at the pull-up cue.`,trace:{t:dT,done:fw>0}};
+  const drop={name:'The Drop',key:'drop',ex,zs,pts:dp,start:st,yaw:yaw0,medals:medals(dT),desc:`Dive through ${dp.length} rings. Hold Swing, E or left click. Drag up or hold Up at the pull-up cue.`,trace:{t:dT,done:fw>0}};
   COURSES={run,drop};
   for(const C of Object.values(COURSES))C.yaws=C.pts.map((p,i)=>{const a=C.pts[Math.max(0,i-1)],b=C.pts[Math.min(C.pts.length-1,i+1)];return Math.atan2(b[0]-a[0],b[2]-a[2])});
 
@@ -691,19 +724,19 @@ function pose(dt){const f=POSE[curN]||POSE.idle,tg=f(ph),a=Math.min(1,dt*14);for
 const pl={p:[0,0,0],v:[0,0,0],face:0,ground:false,wall:null,web:null,zip:null,climb:0,dive:false,cling:null,lastWall:0,vault:null};
 let camYaw=0,camPitch=.25,camDist=7,fov=72;
 // Guidance can steer the hero without driving the camera's pitch or zoom.
-let viewYaw=0,viewPitch=.28,camAuto=true,looking=false;
+let viewYaw=0,viewPitch=.28,looking=false;
 let orbit=0,eyePitch=null,freeLook=false;
 function resetView(){
   orbit=0;eyePitch=null;viewYaw=camYaw;
   viewPitch=mode==='drop'&&camPitch>.5?.95:.28
 }
-function manualView(){looking=true}
+function manualView(){looking=true;lastLook=time}
 const angD=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,anchor=null,locked=false,lockFailed=false;
 const keys={};let mouseBrake=false,jumpQ=false,goHeld=false,goT=0,webOff=-9;
 // one button does everything: hold left click (or W) to go where you look
 let guided=false,usedGuide=false,queued=false,bend=0,stepsRun=0;
-const goOn=()=>guided||goHeld||!!keys.KeyW||!!keys.KeyK;const DIVE_PITCH=.5;
+const goOn=()=>guided||goHeld||!!keys.KeyE||!!keys.KeyK;const DIVE_PITCH=.5;
 function startFree(){mode='free';MIS.forEach((m,i)=>{if((save.missions||[]).includes(m.id)&&!m.again&&m.backT==null)m.backT=time+12+i*9});zoneCur='Downtown';zoneT=0;course=null;applyPerks();if(act){const m=act;act=null;resetMis(m)}let best=null,bd=1e9;for(const b of blds)if(b.kind===0&&b.h>35&&b.h<70&&b.x1-b.x0>8&&!inside((b.x0+b.x1)/2,b.h+.5,(b.z0+b.z1)/2)){const d=Math.hypot((b.x0+b.x1)/2-40,(b.z0+b.z1)/2+170);if(d<bd){bd=d;best=b}}
   spawn([(best.x0+best.x1)/2,best.h,(best.z0+best.z1)/2],Math.atan2(SPIRE.x-(best.x0+best.x1)/2,SPIRE.z-(best.z0+best.z1)/2));countdown=0;tRun=0}
 // Optional one-button racing. The rider supplies each turn / pull-up.
@@ -761,14 +794,63 @@ document.body.classList.toggle('touchFly',compactInput.matches);
 compactInput.addEventListener('change',()=>{if(state==='play')pauseGame();document.body.classList.toggle('touchFly',compactInput.matches)});
 let detachUntil=-1,grace=0,jumpBuffer=0,bank=0;
 let landId=null,jumpId=null,launchAt=-10,edgeUntil=-1;
-const landing=()=>!guided&&!flight&&(mouseBrake||landId!==null||!!keys.ShiftLeft||!!keys.ShiftRight);
-function clearMotion(){mouseBrake=false;landId=jumpId=null;launchAt=-10;edgeUntil=-1}
+const landing=()=>!guided&&!flight&&(mouseBrake||landId!==null||!!keys.KeyX);
+function clearMotion(){resetStick();diveId=null;mouseBrake=false;landId=jumpId=null;launchAt=-10;edgeUntil=-1}
 function requestJump(){
  if(state!=='play'||countdown>0||flight)return;
  if(pl.web){releaseWeb(true);return}
  jumpBuffer=.2;jumpQ=true
 }
+let stickId=null,stickX=0,stickY=0,diveId=null,lastLook=-10;
+const diving=()=>!!keys.KeyQ||diveId!==null;
+const controls=save.controls??={speed:1,zoom:touchFly()?8:7.1,invert:false,follow:false};
+const stick=$('stick');
+function resetStick(){
+ stickId=null;stickX=stickY=0;stick.firstElementChild.style.transform='';stick.classList.remove('fast')
+}
+function stickMove(e){
+ if(stickId!==e.pointerId)return;
+ const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;
+ const l=Math.max(32,Math.hypot(x,y));stickX=x/l;stickY=-y/l;
+ stick.firstElementChild.style.transform='translate('+stickX*32+'px,'+(-stickY*32)+'px)';
+ stick.classList.toggle('fast',l>32||Math.hypot(x,y)>28)
+}
+stick.onpointerdown=e=>{if(stickId!==null)return;takeOver();stickId=e.pointerId;stick.setPointerCapture(stickId);stickMove(e)};
+stick.onpointermove=stickMove;stick.onlostpointercapture=e=>{if(e.pointerId===stickId)resetStick()};
+$('diveBtn').onpointerdown=e=>{takeOver();diveId=e.pointerId;e.currentTarget.setPointerCapture(diveId)};
+$('diveBtn').onlostpointercapture=()=>diveId=null;
+$('lookBtn').onclick=()=>{freeLook=!freeLook;orbit=0;eyePitch=freeLook?viewPitch:null;lastLook=time};
+$('faceBtn').onclick=faceTarget;
+function faceTarget(){
+ if(state!=='play'||flight)return;
+ const t=act?missionTarget(act):course?.pts[ringI];
+ if(!t){freeLook=false;lastLook=time;camYaw=pl.face;camPitch=.28;resetView();return}
+ takeOver();freeLook=false;
+ const dx=t[0]-pl.p[0],dz=t[2]-pl.p[2];
+ if(Math.hypot(dx,dz)>.1)camYaw=Math.atan2(dx,dz);
+ camPitch=clamp(Math.atan2(pl.p[1]+1-t[1],Math.hypot(dx,dz))+.12,-.7,mode==='drop'?.99:.45);
+ resetView();viewPitch=camPitch;lastLook=time;looking=true
+}
+function syncPrefs(){
+ $('sense').value=controls.speed;$('zoom').value=controls.zoom;
+ $('sval').textContent=controls.speed.toFixed(1)+'x';$('zval').textContent=controls.zoom.toFixed(1)+' m';
+ $('invert').checked=controls.invert;$('follow').checked=controls.follow;
+ $('tips').textContent=touchFly()?'Push the stick fully to sprint. Drag to aim. Look toggles free look. Face turns toward the target.':'WASD move / Shift sprint / E swing / Q dive / X land / T face target / V free look / Wheel zoom'
+}
+for(const id of ['sense','zoom','invert','follow'])$(id).oninput=e=>{
+ controls[id==='sense'?'speed':id]=e.target.type==='checkbox'?e.target.checked:+e.target.value;syncPrefs();store()
+};
+cv.addEventListener('wheel',e=>{
+ if(state!=='play')return; e.preventDefault();
+ controls.zoom=clamp(controls.zoom+Math.sign(e.deltaY)*.7,4,15);syncPrefs();store()
+},{passive:false});
 function steerPixels(x,y,touch){
+ lastLook=time;
+ x*=controls.speed;y*=controls.speed*(controls.invert?-1:1);
+ if(freeLook){
+   orbit=angD(orbit-x*(touch?.0058:.0022));
+   eyePitch=clamp((eyePitch??viewPitch)+y*(touch?.0042:.0022),-1.1,1.15);return
+ }
  if(!x&&!y)return;
  takeOver();manualView();
  camYaw-=x*(touch?.0058:.0022);
@@ -801,7 +883,7 @@ function begin(k){if(!ready)return;clearJob();
 function lock(){if(touchFly())return;if(lockFailed)return;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true})}catch(e){lockFailed=true}}
 document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&state==='play'&&!lockFailed)pauseGame()});
 document.addEventListener('pointerlockerror',()=>{lockFailed=true});
-function pauseGame(){clearMotion();lookId=null;flyId=null;state='pause';goHeld=false;jumpQ=false;jumpBuffer=0;for(const k in keys)keys[k]=false;$('pause').classList.add('on');$('resume').focus()}
+function pauseGame(){syncPrefs();clearMotion();lookId=null;flyId=null;state='pause';goHeld=false;jumpQ=false;jumpBuffer=0;for(const k in keys)keys[k]=false;$('pause').classList.add('on');$('resume').focus()}
 $('resume').onclick=()=>{$('pause').classList.remove('on');state='play';lock()};
 $('restart').onclick=()=>job?dispatch(job.m):begin(mode);
 $('toMenu').onclick=showMenu;$('rMenu').onclick=showMenu;$('rAgain').onclick=()=>begin(mode);
@@ -851,23 +933,19 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(e.code==='KeyF'&&!e.repeat){job?cast():lineAction();return}
   if(['ShiftLeft','ShiftRight','KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
-  if(e.code==='KeyE')zip();
+  if(e.code==='KeyT'&&!e.repeat)faceTarget();if(e.code==='KeyQ'||e.code==='KeyX')takeOver();
   if(e.code==='KeyV'&&!e.repeat){
     freeLook=!freeLook;orbit=0;eyePitch=freeLook?viewPitch:null;toast(freeLook?'Free look / arrows steer':'Mouse aim')
   }
-  if(e.code==='KeyC'&&!e.repeat){freeLook=false;camPitch=.28;resetView();toast('Camera centered')}
+  if(e.code==='KeyC'&&!e.repeat){lastLook=time;freeLook=false;camPitch=.28;resetView();toast('Camera centered')}
   if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
-addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
+addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyE')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===1){e.preventDefault();mouseBrake=true}if(e.button===0)goHeld=true;if(e.button===2)zip()});
 addEventListener('mouseup',e=>{if(e.button===1)mouseBrake=false;if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
 addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&!(lockFailed&&!touchFly()&&e.buttons===1)))return;if(!e.movementX&&!e.movementY)return;
-  if(!freeLook){
-    if(guided&&Math.abs(e.movementX)+Math.abs(e.movementY)<=2)return;
-    steerPixels(e.movementX,e.movementY,false);return
-  }
-  orbit=angD(orbit-e.movementX*.002);
-  if(e.movementY)eyePitch=clamp((eyePitch??viewPitch)+e.movementY*.002,.06,1.15)
+  if(guided&&Math.abs(e.movementX)+Math.abs(e.movementY)<=2)return;
+  steerPixels(e.movementX,e.movementY,false)
 });
 const key=c=>keys[c]?1:0;
 
@@ -925,7 +1003,9 @@ function airBrake(v,dt){
 function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw),go=goOn();
   const manual=state==='play'&&!guided&&!flight,brake=manual&&landing();
   if(brake&&pl.web){pl.web=null;webOff=time;combo=0}
-  const iz=(go?1:0)-key('KeyS'),ix=key('KeyD')-key('KeyA');let wx=fx*iz-fz*ix,wz=fz*iz+fx*ix;const wl=Math.hypot(wx,wz);if(wl){wx/=wl;wz/=wl}
+  const sprint=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stickX,stickY)>.87;
+  const ix=key('KeyD')-key('KeyA')+stickX;
+  const iz=key('KeyW')-key('KeyS')+stickY+(go&&!ix&&!stickY&&!key('KeyW')&&!key('KeyS')?1:0);let wx=fx*iz-fz*ix,wz=fz*iz+fx*ix;const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl}
   grace=pl.ground?(manual?.145:.11):Math.max(0,grace-dt);
   if(pl.web||pl.cling||pl.zip)grace=0;
   if(jumpQ||jumpBuffer>0){
@@ -933,9 +1013,11 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
     if(jumpQ){jumpBuffer=grace=0;if(!pl.cling)pl.ground=true}
     else jumpBuffer=Math.max(0,jumpBuffer-dt)
   }
+  const plunge=manual&&!brake&&!pl.ground&&!pl.cling&&!pl.zip&&!pl.vault&&diving();
+  if(plunge&&pl.web){pl.web=null;webOff=time}
   pl.dive=false;pl.climb=0;if(!go||!pl.ground)goT=0;
   // in the air, holding go: a web shoots out by itself once you stop rising, unless you're looking down to dive
-  if(go&&!brake&&time>edgeUntil&&!pl.ground&&!pl.web&&!pl.zip&&!pl.cling&&camPitch<DIVE_PITCH&&time-webOff>.24&&v[1]<5&&jumpBuffer<=0){const a=findAnchor(),hs=Math.hypot(v[0],v[2]);
+  if(go&&!plunge&&!brake&&time>edgeUntil&&!pl.ground&&!pl.web&&!pl.zip&&!pl.cling&&camPitch<DIVE_PITCH&&time-webOff>.24&&v[1]<5&&jumpBuffer<=0){const a=findAnchor(),hs=Math.hypot(v[0],v[2]);
     if(a&&(hs<10||((a[0]-p[0])*v[0]+(a[2]-p[2])*v[2])/hs>6))attach(a)}
   // on a web, holding go: let go by itself just past the bottom of the swing, so swings chain
   if(pl.web&&go){const a=pl.web.a,hs=Math.hypot(v[0],v[2])||1,f=((p[0]-a[0])*v[0]+(p[2]-a[2])*v[2])/hs,th=Math.atan2(f,a[1]-p[1]-1.5);
@@ -957,7 +1039,7 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
       v[1]=lerp(clamp(v[1],-10,15),rise,1-Math.exp(-(manual?12:19)*dt));
       pl.climb=up|| (Math.abs(side)>.1?2:0)}}
   else if(pl.zip){const t=pl.zip,ex=t[0]-p[0],ey=t[1]-p[1],ez=t[2]-p[2],d=len3(ex,ey,ez);if(d<2){pl.zip=null;v[0]*=.35;v[2]*=.35;v[1]=14}else{v[0]=ex/d*70;v[1]=ey/d*70;v[2]=ez/d*70}}
-  else if(pl.ground&&!pl.web){const sp=brake?0:go?22:15,k=Math.min(1,dt*(brake?26:10));v[0]+=(wx*sp-v[0])*k;v[2]+=(wz*sp-v[2])*k;
+  else if(pl.ground&&!pl.web){const sp=brake?0:sprint?29:go?22:15,k=Math.min(1,dt*(brake?26:10));v[0]+=(wx*sp-v[0])*k;v[2]+=(wz*sp-v[2])*k;
     if(jumpQ){v[1]=manual?16:15;if(manual)launchAt=time;pl.ground=false}
     // down in the street, keep holding and you leap up into a swing
     else if(go&&!brake&&p[1]<.5){goT+=dt;if(goT>.22&&findAnchor()){v[1]=15;pl.ground=false;goT=0}}}
@@ -969,8 +1051,8 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
     if(pl.web&&go){const side=v[0]*fz-v[2]*fx,k=Math.min(1,(manual&&ix?.48:2.2)*dt);v[0]-=fz*side*k;v[2]+=fx*side*k}
     // pump only through the bottom of the arc: gravity does the rest, so you dip at the top and rush through the bottom
     if(pl.web&&go){const hs=Math.hypot(v[0],v[2]),ph=Math.abs(swingPhase());if(hs>1&&ph<.55&&hs<60*PERK.swing){const k=(manual?Math.pow(Math.cos(ph/.55*Math.PI/2),2):1-ph/.55)*PUMP*PERK.swing*dt;v[0]+=v[0]/hs*k;v[2]+=v[2]/hs*k}}
-    else if(go&&camPitch>=DIVE_PITCH){pl.dive=true;   // dive: fly where you look, gaining speed the steeper you point
-      const lp=camPitch-.12,cp=Math.cos(lp),d=[fx*cp,-Math.sin(lp),fz*cp],vn=len3(...v)||1,k=Math.min(1,6.5*dt);
+    else if(plunge||go&&camPitch>=DIVE_PITCH){pl.dive=true;   // dive: fly where you look, gaining speed the steeper you point
+      const lp=plunge?Math.max(.96,camPitch-.12):camPitch-.12,cp=Math.cos(lp),d=[fx*cp,-Math.sin(lp),fz*cp],vn=len3(...v)||1,k=Math.min(1,6.5*dt);
       const u=[0,1,2].map(i=>v[i]/vn+(d[i]-v[i]/vn)*k),ul=len3(...u),ns=Math.min(PERK.vmax,Math.max(vn,8)+(6+30*Math.max(0,-d[1]))*dt);for(let i=0;i<3;i++)v[i]=u[i]/ul*ns}
     v[0]*=1-.04*dt;v[2]*=1-.04*dt}
   if(manual&&launchAt>0&&time-launchAt>.085&&!keys.Space&&jumpId===null){
@@ -1232,7 +1314,7 @@ function updateCast(){
    const err=angD(Math.atan2(dx,dz)-camYaw);
    const cue=Math.abs(err)>.26?(err<0?'Turn right':'Turn left'):Math.abs(dy)>7?(dy>0?'Aim higher':'Aim lower'):'Straight ahead';
    $('castText').textContent=cue+' / '+Math.ceil(distance)+' m';
-   $('castHint').textContent=(touchFly()?'Hold Run/Swing':'Hold W')+' - boost within '+j.range+' m';
+   $('castHint').textContent=(touchFly()?'Hold Swing':'Hold E')+' - boost within '+j.range+' m';
    return
  }
  const busy=flight||j.cool>0||countdown>0;
@@ -1407,7 +1489,7 @@ function zoneName(x,z){const i=(x+HALF-ST-S/2)/P,j=(z+HALF-ST-S/2)/P;let best=Ma
 let toastT=0;function toast(t,warn){$('toast').textContent=t;$('toast').style.color=warn?'#ffb3c9':'';$('toast').style.opacity=1;toastT=1.1}
 function update(dt){time+=dt;const from=mode==='free'&&state==='play'?pl.p.slice():null;
   if(state==='play'){
-    showLine();if(key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))manualView();const turn=(key('ArrowLeft')-key('ArrowRight'))*(course?3.96:2.2)*dt;camYaw+=turn;camPitch=clamp(camPitch+(key('ArrowDown')-key('ArrowUp'))*1.6*dt,-1.1,1.35);
+    showLine();if(key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))manualView();const turn=(key('ArrowLeft')-key('ArrowRight'))*(course?3.96:2.2)*dt*controls.speed;camYaw+=turn;camPitch=clamp(camPitch+(key('ArrowDown')-key('ArrowUp'))*1.6*dt*controls.speed*(controls.invert?-1:1),-1.1,1.35);
     if(countdown>0){countdown-=dt;$('big').textContent=countdown>0?Math.ceil(countdown):'';if(countdown<=0){toast('Go!');}}
     else{
       bank+=dt;
@@ -1433,7 +1515,9 @@ function update(dt){time+=dt;const from=mode==='free'&&state==='play'?pl.p.slice
     anchor=pl.web||pl.zip?null:findAnchor();
     $('landBtn').textContent=pl.cling?'Down':pl.ground?'Stop':'Land';
     $('landBtn').classList.toggle('active',landing());
-    const label=pl.cling?(camPitch>.82?'Down':'Climb'):pl.web?(inWindow()?'Let go!':'Swing'):pl.ground?'Run':camPitch>=DIVE_PITCH?'Dive':'Swing';
+    const label=pl.cling?(camPitch>.82?'Down':'Climb'):pl.web?(inWindow()?'Let go!':'Swing'):pl.ground?'Swing':camPitch>=DIVE_PITCH?'Dive':'Swing';
+    $('lookBtn').classList.toggle('active',freeLook);
+    $('diveBtn').classList.toggle('active',diving());
     $('swing').classList.toggle('gold',!!pl.web&&inWindow());if($('swing').textContent!==label)$('swing').textContent=label;
     const bp=[pl.p[0],pl.p[1]+1,pl.p[2]];
     if(mode==='free'&&!flight)for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length}`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10);addSparks(25,'token')}}
@@ -1472,28 +1556,24 @@ function sweep(o,d,max,r){let best=max;const mx=o[0]+d[0]*max/2,mz=o[2]+d[2]*max
   return best}
 function followView(dt){
  // Mouse orbit is visual only. Never feed the view back into movement.
- if(!touchFly()){
+ if(freeLook){viewYaw=camYaw+orbit;viewPitch=eyePitch??viewPitch;return}
+ if(controls.follow&&!guided&&!flight&&!pl.cling&&time-lastLook>1.3&&Math.hypot(pl.v[0],pl.v[2])>5){
+   viewYaw+=angD(pl.face-viewYaw)*(1-Math.exp(-4*dt));
+   viewPitch=lerp(viewPitch,clamp(camPitch,-1.1,1.15),1-Math.exp(-dt*13));return
+ }
+ if(!touchFly()||(!guided&&!flight)){
    viewYaw=camYaw+orbit;
    const pitch=eyePitch??clamp(camPitch,-1.1,1.15);
    viewPitch=lerp(viewPitch,pitch,1-Math.exp(-dt*13));
    return
  }
- // Let a deliberate look lead the turn. Resume following once the runner lines up.
- if(looking&&!guided&&!flight){
-   viewYaw=camYaw;viewPitch=clamp(camPitch,-1.1,1.15);
-   if(!pl.cling&&Math.abs(angD(pl.face-viewYaw))<.035)looking=false;
-   return;
- }
- // During ordinary play, keep the chase axis fixed through lateral swings,
- // strafing, vaults and wall impacts. Only a guided turn can rotate it.
- if(!guided&&!flight)return;
  const delta=angD(pl.face-viewYaw);
  const rate=pl.cling?3.1:4.6;
  viewYaw+=clamp(delta*(1-Math.exp(-dt*12)),-rate*dt,rate*dt);
 }
 function camera(dt){
  const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]];followView(dt);
- camDist=touchFly()?8:7.1;fov=72;
+ camDist=controls.zoom;fov=72;
  // Pivot the lens upward independently of the chase arm. Keep the camera above head height.
  const armPitch=Math.max(.04,viewPitch);
  const cp=Math.cos(armPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(armPitch),Math.cos(viewYaw)*cp];
@@ -1557,7 +1637,7 @@ function draw(){if(!postOn){renderer.setRenderTarget(null);renderer.render(scene
   const u=Q.comp.uniforms;u.t.value=Q.main.texture;u.b1.value=Q.a.texture;u.b2.value=Q.d.texture;u.speed.value=speedFX;Q.pass(Q.comp,null)}
 function render(dt){
   heroRoot.position.set(...pl.p);// Absorb lateral momentum as a body lean rather than orbiting the runner.
-  const chasePose=touchFly()&&!guided&&!flight&&!pl.cling&&!looking;
+  const chasePose=!controls.follow&&!freeLook&&touchFly()&&!guided&&!flight&&!pl.cling&&!looking;
   heroRoot.rotation.y=chasePose?viewYaw+clamp(angD(pl.face-viewYaw),-.32,.32):pl.face;heroRoot.visible=!hideHero;
   // on a wall, slide the visible body onto the real (often rounded) surface behind the collision box
   let snap=0;if(pl.cling){_v.set(pl.p[0],pl.p[1]+1.2,pl.p[2]);snapRay.set(_v,_d.set(-pl.cling.n[0],0,-pl.cling.n[1]));const h=snapRay.intersectObjects(cityIMs,false)[0];if(h)snap=clamp(h.distance-.38,0,3.5)}
@@ -1677,7 +1757,7 @@ function frame(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;adap
   if(state!=='play')$('big').textContent='';
   requestAnimationFrame(frame)}
 function menuCamLoading(){cam.position.set(0,60,-200);cam.lookAt(0,40,0);cam.updateMatrixWorld()}
-window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},landingPoint,get view(){return [viewYaw,viewPitch,camAuto,looking]},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
+window.SS={pl,keys,blds,inside,camera,get go(){return goHeld},set go(v){goHeld=v;if(!goOn())releaseWeb(false)},get ringI(){return ringI},get tRun(){return tRun},get camYaw(){return camYaw},get camPitch(){return camPitch},landingPoint,get view(){return [viewYaw,viewPitch,controls.follow,looking]},get camP(){return camP},get camCur(){return camCur},get state(){return state},set cam(v){camYaw=v[0];camPitch=v[1]},begin,shootWeb,releaseWeb,zip,get COURSES(){return COURSES},get ready(){return ready},
   A,setA,heroRoot,get postOn(){return postOn},get save(){return save},addSparks,openLocker,lockerPick,get SIDE(){return SIDE},set SIDE(v){SIDE=v},draw:()=>draw(),set postOn(v){postOn=v},POST,heroPivot,get handBone(){return handBone},SPIRE,THREE,renderer,scene,cam3:cam,placements,TOK,get camYaw(){return camYaw},
   set dbg(v){dbgCam=v},MIS,update,get act(){return act},get actT(){return actT},updMissions,missionTarget,get save(){return save},physics,aimAt,set goHeld(v){goHeld=v},set freeze(v){freeze=v},get mixer(){return mixer},LINES,streetC,MID,HALF,LMK,inWindow,swingPhase,space(){if(pl.web)releaseWeb(true);else jumpQ=true},perfN:()=>perfN,get combo(){return combo},zoneName};
 requestAnimationFrame(frame);
