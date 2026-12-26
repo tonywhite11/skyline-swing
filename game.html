@@ -1173,8 +1173,14 @@ function dispatch(m){
      }
      return obstruction*3+Math.abs(p[1]-t[1])+Math.abs(Math.hypot(t[0]-p[0],t[2]-p[2])-85-m.d*13)*.2
    };
-   options.sort((a,b)=>cost(a)-cost(b));
-   origin=options[0]||pl.p.slice()
+   // Leave space behind the launch point for the chase camera during countdown.
+   const ranked=options.map(p=>{
+     const yaw=Math.atan2(t[0]-p[0],t[2]-p[2]);
+     const eye=[p[0],p[1]+2.32,p[2]];
+     const clearance=sweep(eye,[-Math.sin(yaw)*.96,.276,-Math.cos(yaw)*.96],8,CAM_R);
+     return {p,score:cost(p)+Math.max(0,6-clearance)*60}
+   }).sort((a,b)=>a.score-b.score);
+   origin=ranked[0]?.p||pl.p.slice()
  }else{
    // Perimeter roads only have anchors on one side. Stage the pursuit inland.
    const i=m.n0[0],j=m.n0[1]===N?N-4:m.n0[1]===0?4:m.n0[1];
@@ -1497,7 +1503,7 @@ function camera(dt){
   if(free<camDist-.1){
     const back=[-f[0],-f[1],-f[2]];
     free=Math.max(free,sweep(tgt,back,camDist,.24)-.08);
-    if(free<3&&!pl.cling){
+    if(free<3){
       const high=sweep(tgt,[0,1,0],2,.24);
       for(let lift=.35;lift<high-.05;lift+=.35){
         const room=sweep([tgt[0],tgt[1]+lift,tgt[2]],back,camDist,.24)-.08;
