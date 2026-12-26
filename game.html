@@ -147,7 +147,7 @@ body:has(.menu.on) #lineBtn{display:none}
 <canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> aim / <b>V</b> free look / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> aim / <b>V</b> free look / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Middle mouse or Shift</b> land · <b>Esc</b> pause</div>
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
@@ -700,7 +700,7 @@ function resetView(){
 function manualView(){looking=true}
 const angD=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let state='menu',mode='free',course=null,ringI=0,tRun=0,countdown=0,time=0,anchor=null,locked=false,lockFailed=false;
-const keys={};let jumpQ=false,goHeld=false,goT=0,webOff=-9;
+const keys={};let mouseBrake=false,jumpQ=false,goHeld=false,goT=0,webOff=-9;
 // one button does everything: hold left click (or W) to go where you look
 let guided=false,usedGuide=false,queued=false,bend=0,stepsRun=0;
 const goOn=()=>guided||goHeld||!!keys.KeyW||!!keys.KeyK;const DIVE_PITCH=.5;
@@ -761,8 +761,8 @@ document.body.classList.toggle('touchFly',compactInput.matches);
 compactInput.addEventListener('change',()=>{if(state==='play')pauseGame();document.body.classList.toggle('touchFly',compactInput.matches)});
 let detachUntil=-1,grace=0,jumpBuffer=0,bank=0;
 let landId=null,jumpId=null,launchAt=-10,edgeUntil=-1;
-const landing=()=>!guided&&!flight&&(landId!==null||!!keys.ShiftLeft||!!keys.ShiftRight);
-function clearMotion(){landId=jumpId=null;launchAt=-10;edgeUntil=-1}
+const landing=()=>!guided&&!flight&&(mouseBrake||landId!==null||!!keys.ShiftLeft||!!keys.ShiftRight);
+function clearMotion(){mouseBrake=false;landId=jumpId=null;launchAt=-10;edgeUntil=-1}
 function requestJump(){
  if(state!=='play'||countdown>0||flight)return;
  if(pl.web){releaseWeb(true);return}
@@ -859,8 +859,8 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===0)goHeld=true;if(e.button===2)zip()});
-addEventListener('mouseup',e=>{if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
+cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===1){e.preventDefault();mouseBrake=true}if(e.button===0)goHeld=true;if(e.button===2)zip()});
+addEventListener('mouseup',e=>{if(e.button===1)mouseBrake=false;if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
 addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&!(lockFailed&&!touchFly()&&e.buttons===1)))return;if(!e.movementX&&!e.movementY)return;
   if(!freeLook){
     if(guided&&Math.abs(e.movementX)+Math.abs(e.movementY)<=2)return;
@@ -986,7 +986,7 @@ function physics(dt){const p=pl.p,v=pl.v,fx=Math.sin(camYaw),fz=Math.cos(camYaw)
     const delta=angD(camYaw-yaw),turn=clamp(delta*(1-Math.exp(-6*dt)),-2.6*dt,2.6*dt);
     v[0]=Math.sin(yaw+turn)*speed;v[2]=Math.cos(yaw+turn)*speed;
     if(mode==='run'||job){
-      const trim=clamp((.2-camPitch)*80,-22,24);
+      const trim=clamp((.2-camPitch)*80,-22,pl.web||time-webOff<.65?24:0);
       v[1]+=clamp((trim-v[1])*4.5,-55,55)*dt
     }
   }
@@ -1195,7 +1195,7 @@ function report(m,success,bonus=0){
  state='report';goHeld=false;flight=null;act=null;
  if(document.pointerLockElement)document.exitPointerLock();
  $('tether').hidden=true;$('jobName').textContent=DIST[m.d]+' / '+names[m.id];
- $('jobStatus').textContent=success?(doneN()===12?'City secured!':'Mission clear!'):'Time expired';
+ $('jobStatus').textContent=success?(doneN()===12?'City secured!':m.type==='car'?'Car stopped!':'Mission clear!'):'Time expired';
  const key='job'+m.id,old=save.best[key];
  if(success&&!j.shots){save.best['ace'+m.id]=true;store()}
  if(success&&(!old||j.elapsed<old)){save.best[key]=j.elapsed;store()}
@@ -1322,7 +1322,16 @@ function carNext(m){const [i,j]=m.b,opts=[];for(const [di,dj] of [[1,0],[-1,0],[
     const x=streetC(ni),z=streetC(nj);opts.push([ni,nj,di,dj,Math.hypot(x-pl.p[0],z-pl.p[2])+Math.random()*60])}
   if(!opts.length){m.dir=[-m.dir[0],-m.dir[1]];m.a=m.b;m.b=[i+m.dir[0],j+m.dir[1]];m.u=0;return}
   opts.sort((a,b)=>b[4]-a[4]);const o=act===m?opts[0]:opts[(Math.random()*opts.length)|0];m.a=m.b;m.b=[o[0],o[1]];m.dir=[o[2],o[3]];m.u=0}
-function updMissions(dt){if(!MIS.length)return;
+// Clip the relative path to the capture height before checking distance.
+function carContact(from,to,a,b){
+  const dy=to[1]-from[1];
+  if(Math.min(from[1],to[1])>=6)return false;
+  const low=from[1]>=6?(6-from[1])/dy:0,high=to[1]>=6?(6-from[1])/dy:1;
+  const x=from[0]-a[0],z=from[2]-a[2],dx=to[0]-b[0]-x,dz=to[2]-b[2]-z;
+  const t=clamp(-(x*dx+z*dz)/(dx*dx+dz*dz||1),low,high);
+  return Math.hypot(x+t*dx,z+t*dz)<5.5
+}
+function updMissions(dt,from=pl.p){if(!MIS.length)return;
   if(job){
     job.elapsed+=dt;job.cool=Math.max(0,job.cool-dt);
     if(job.linked&&!flight&&!job.cool)job.phase+=dt*(.61+.065*job.m.d+(job.m.type==='chase'?.065*job.locks:0));
@@ -1336,9 +1345,15 @@ function updMissions(dt){if(!MIS.length)return;
       if(m.carry&&Math.hypot(hp[0]-m.amb[0],hp[2]-m.amb[2])<8&&pl.p[1]<5)winMis(m,'Rescued!')}
     else{const dist=len3(hp[0]-m.p[0],hp[1]-m.p[1],hp[2]-m.p[2]);
       if(!act&&dist<(m.type==='car'?45:50))startMis(m,m.type==='car'?'Getaway car! Catch it':'Thief drone! Catch it');
-      if(act===m){const hd=Math.hypot(hp[0]-m.p[0],hp[2]-m.p[2]);if(m.type==='chase'?dist<7.5:(hd<5.5&&pl.p[1]<6)){if(m.type==='car'){m.spin=1}winMis(m,m.type==='car'?'Car stopped!':'Drone caught!');continue}}
+      const before=m.p;
+      if(act===m&&m.type==='chase'&&dist<7.5){winMis(m,'Drone caught!');continue}
       if(act===m&&!job?.stun){const ch=m.type==='chase',sp=ch?(dist<26?24:dist>70?12:18):(dist<22?29:dist>85?16:23);const A_=[streetC(m.a[0]),streetC(m.a[1])],B_=[streetC(m.b[0]),streetC(m.b[1])],L=Math.hypot(B_[0]-A_[0],B_[1]-A_[1])||1;
-        m.u+=sp*dt/L*(job&&!ch?1-.12*job.locks:1);const al=ch?16+5*Math.sin(time*.9+m.d):0;if(m.u>=1){m.p=[B_[0],al,B_[1]];carNext(m)}else m.p=[lerp(A_[0],B_[0],m.u),al,lerp(A_[1],B_[1],m.u)]}}}
+        m.u+=sp*dt/L*(job&&!ch?1-.12*job.locks:1);const al=ch?16+5*Math.sin(time*.9+m.d):0;if(m.u>=1){m.p=[B_[0],al,B_[1]];carNext(m)}else m.p=[lerp(A_[0],B_[0],m.u),al,lerp(A_[1],B_[1],m.u)]}
+      if(act===m&&m.type==='car'&&carContact(from,pl.p,before,m.p)){
+        m.spin=1;winMis(m,'Car stopped!');break
+      }
+    }
+  }
   if(act){actT-=dt;if(actT<=0)failMis(act.type==='rescue'?'Too slow. They went back to the roof, try again':act.type==='car'?'The car got away. Try again':'The drone got away. Try again')}}
 function updMissionVis(dt){if(!MIS.length)return;updParts(dt);
   for(const m of MIS){const done=isDone(m),tgt=missionTarget(m);m.beacon.visible=!done&&(!act||act===m);
@@ -1347,6 +1362,7 @@ function updMissionVis(dt){if(!MIS.length)return;updParts(dt);
       if(m.carry){heroRoot.updateMatrixWorld(true);const f=pl.face;m.civM.position.set(pl.p[0]-Math.cos(f)*.55,pl.p[1]+.35,pl.p[2]+Math.sin(f)*.55);m.civM.rotation.set(0,f,.25)}
       else if(!done){m.civM.userData.arm.rotation.z=2.4+Math.sin(time*7)*.5;const dx=pl.p[0]-m.civ[0],dz=pl.p[2]-m.civ[2];if(Math.hypot(dx,dz)<120)m.civM.rotation.y=Math.atan2(dx,dz)}m.civM.visible=!done}
     if(m.type==='chase'&&m.mesh.visible){m.mesh.position.set(...m.p);m.mesh.position.y+=Math.sin(time*3)*.3;m.mesh.userData.rot.forEach(r=>r.rotation.y+=dt*40);if(m.dir[0]||m.dir[1])m.mesh.rotation.y=Math.atan2(m.dir[0],m.dir[1]);if(done)m.mesh.visible=false}
+    if(m.type==='car')m.mesh.visible=(!act||act===m)&&(!done||m.spin>0);
     if(m.type==='car'&&m.mesh.visible){m.mesh.position.set(...m.p);if(m.spin>0){m.spin-=dt;m.mesh.rotation.y+=dt*9;if(m.spin<=0)m.mesh.visible=false}else if(m.dir[0]||m.dir[1])m.mesh.rotation.y=Math.atan2(m.dir[0],m.dir[1]);
       const on=Math.sin(time*14)>0;m.mesh.userData.l[0].visible=on||!(act===m);m.mesh.userData.l[1].visible=!on||!(act===m)}}}
 // HUD: markers on screen and on the minimap
@@ -1383,7 +1399,7 @@ let zoneCur='',zoneT=0;
 // which part of the city a point is in: Downtown around the Spire, or one of the four districts
 function zoneName(x,z){const i=(x+HALF-ST-S/2)/P,j=(z+HALF-ST-S/2)/P;let best=Math.hypot(i-MID,j-MID)/8.6,nm='Downtown';DCEN.forEach(([a,b],k)=>{const t=Math.hypot(i-a,j-b)/6;if(t<best){best=t;nm=DIST[k]}});return nm}
 let toastT=0;function toast(t,warn){$('toast').textContent=t;$('toast').style.color=warn?'#ffb3c9':'';$('toast').style.opacity=1;toastT=1.1}
-function update(dt){time+=dt;
+function update(dt){time+=dt;const from=mode==='free'&&state==='play'?pl.p.slice():null;
   if(state==='play'){
     showLine();if(key('ArrowLeft')||key('ArrowRight')||key('ArrowUp')||key('ArrowDown'))manualView();const turn=(key('ArrowLeft')-key('ArrowRight'))*(course?3.96:2.2)*dt;camYaw+=turn;camPitch=clamp(camPitch+(key('ArrowDown')-key('ArrowUp'))*1.6*dt,-1.1,1.35);
     if(countdown>0){countdown-=dt;$('big').textContent=countdown>0?Math.ceil(countdown):'';if(countdown<=0){toast('Go!');}}
@@ -1415,7 +1431,7 @@ function update(dt){time+=dt;
     $('swing').classList.toggle('gold',!!pl.web&&inWindow());if($('swing').textContent!==label)$('swing').textContent=label;
     const bp=[pl.p[0],pl.p[1]+1,pl.p[2]];
     if(mode==='free'&&!flight)for(const t of TOK){if(save.tokens.includes(t.id))continue;if(len3(bp[0]-t.x,bp[1]-t.y,bp[2]-t.z)<3.2){save.tokens.push(t.id);store();sfx('tok');toast(`Token ${save.tokens.length} / ${TOK.length}`);burst([t.x,t.y,t.z],'#ffc83d',24,9);addXP(10);addSparks(25,'token')}}
-    if(mode==='free'&&countdown<=0)updMissions(dt);if(job)updateCast();
+    if(mode==='free'&&countdown<=0)updMissions(dt,from);if(job)updateCast();
     if(mode==='free'&&!job){const z=zoneName(pl.p[0],pl.p[2]);if(z!==zoneCur){zoneT+=dt;if(zoneT>1.2){zoneCur=z;zoneT=0;bigMsg(z,1.6)}}else zoneT=0}
     if(wind){const s=len3(...pl.v);wind.g.gain.value=clamp((s-12)/70,0,1)*.22;wind.f.frequency.value=300+s*12}
   }else if(wind)wind.g.gain.value=0;
