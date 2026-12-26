@@ -147,7 +147,7 @@ body:has(.menu.on) #lineBtn{display:none}
 <canvas id="hud"></canvas><div id="pilot"><button id="swing">Swing</button><button id="landBtn">Land</button><button id="leap">Jump</button><button id="dashZip">Zip</button><button id="breakFly" aria-label="Pause">II</button></div>
 <div class="top"><div id="obj"></div><div id="timer"></div></div>
 <div id="speed">0<small>km/h</small></div>
-<div id="keys"><b>Mouse</b> camera / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
+<div id="keys"><b>Mouse</b> aim / <b>V</b> free look / <b>C</b> center / <b>Arrows</b> steer · <b>Hold left click</b> go · <b>Space</b> jump / perfect release · <b>Shift</b> land · <b>Esc</b> pause</div>
 <button id="lineBtn" hidden></button><div id="big"></div>
 <div id="toast"></div>
 
@@ -167,7 +167,7 @@ body:has(.menu.on) #lineBtn{display:none}
   <div class="wordmark"><h1>Skyline <i>Swing</i></h1></div>
   <div class="modes" id="modes"><div class="loading"><span id="loadTxt">Loading the city…</span><div class="bar"><i id="loadBar"></i></div></div></div>
   <div class="guideTouch"><b>Drag</b> to aim. Hold <b>Run</b> to swing. Release in gold for a boost. Hold Jump for height. Hold Land and drag to steer your descent. On walls, hold Land to crawl down.</div><div class="ctrls">
-    <div><b>Mouse</b> camera only / <b>Arrows</b> steer and aim</div><div><b>Hold W or click</b> run and swing</div>
+    <div><b>Mouse or arrows</b> aim and steer / <b>V</b> free look</div><div><b>Hold W or click</b> run and swing</div>
     <div><b>Let go</b> fly off the web</div><div><b>Space</b> jump · on a web: let go in the gold for a perfect boost</div>
     <div><b>Down arrow</b> in the air to dive</div><div><b>Hit a wall</b> run along it, vault low roofs, or steer into it to climb</div>
   </div>
@@ -692,7 +692,7 @@ const pl={p:[0,0,0],v:[0,0,0],face:0,ground:false,wall:null,web:null,zip:null,cl
 let camYaw=0,camPitch=.25,camDist=7,fov=72;
 // Guidance can steer the hero without driving the camera's pitch or zoom.
 let viewYaw=0,viewPitch=.28,camAuto=true,looking=false;
-let orbit=0,eyePitch=null;
+let orbit=0,eyePitch=null,freeLook=false;
 function resetView(){
   orbit=0;eyePitch=null;viewYaw=camYaw;
   viewPitch=mode==='drop'&&camPitch>.5?.95:.28
@@ -753,7 +753,7 @@ function showLine(){
 }
 $('lineBtn').onclick=lineAction;
 function startCourse(k){if(act){const m=act;act=null;resetMis(m)}mode=k;course=COURSES[k];applyPerks();ringI=0;tRun=0;spawn(course.start.slice(),course.yaw);camPitch=viewPitch=k==='run'?.2:.95;countdown=3}
-function spawn(p,yaw){orbit=0;eyePitch=null;clearMotion();detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
+function spawn(p,yaw){orbit=0;eyePitch=null;freeLook=false;clearMotion();detachUntil=-1;grace=jumpBuffer=bank=0;heroPivot.rotation.set(0,0,0);goHeld=false;goT=0;webOff=-10;jumpQ=false;pl.p=p;pl.v=[0,0,0];pl.web=null;pl.zip=null;pl.cling=null;pl.vault=null;combo=0;looking=false;pl.face=yaw;camYaw=yaw;camPitch=.28;viewYaw=yaw;viewPitch=.28;pl.ground=true;one=null;setA('idle',{fade:0})}
 
 const touchFly=()=>document.body.classList.contains('touchFly');
 const compactInput=matchMedia('(pointer:coarse),(max-width:900px)');
@@ -852,13 +852,20 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(state!=='play')return;
   if(['ShiftLeft','ShiftRight','KeyA','KeyD','KeyW','KeyS','Space','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))takeOver();
   if(e.code==='Space'&&!e.repeat){e.preventDefault();requestJump()}
   if(e.code==='KeyE')zip();
-  if(e.code==='KeyC'&&!e.repeat){resetView();toast('Camera centered')}
+  if(e.code==='KeyV'&&!e.repeat){
+    freeLook=!freeLook;orbit=0;eyePitch=freeLook?viewPitch:null;toast(freeLook?'Free look / arrows steer':'Mouse aim')
+  }
+  if(e.code==='KeyC'&&!e.repeat){freeLook=false;camPitch=.28;resetView();toast('Camera centered')}
   if(e.code==='KeyR'&&!e.repeat)job?dispatch(job.m):begin(mode);if(e.code==='Escape'&&lockFailed)pauseGame()});
 addEventListener('keyup',e=>{keys[e.code]=false;if((e.code==='KeyK'||e.code==='KeyW')&&!goOn())releaseWeb(false)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('mousedown',e=>{if(state!=='play')return;if(!touchFly()&&!locked&&!lockFailed){lock();return}takeOver();if(e.button===0)goHeld=true;if(e.button===2)zip()});
 addEventListener('mouseup',e=>{if(e.button===0){goHeld=false;if(!goOn())releaseWeb(false)}});
 addEventListener('mousemove',e=>{if(state!=='play'||(!locked&&!(lockFailed&&!touchFly()&&e.buttons===1)))return;if(!e.movementX&&!e.movementY)return;
+  if(!freeLook){
+    if(guided&&Math.abs(e.movementX)+Math.abs(e.movementY)<=2)return;
+    steerPixels(e.movementX,e.movementY,false);return
+  }
   orbit=angD(orbit-e.movementX*.002);
   if(e.movementY)eyePitch=clamp((eyePitch??viewPitch)+e.movementY*.002,.06,1.15)
 });
@@ -1445,13 +1452,13 @@ function followView(dt){
  // Mouse orbit is visual only. Never feed the view back into movement.
  if(!touchFly()){
    viewYaw=camYaw+orbit;
-   const pitch=eyePitch??clamp(camPitch,.28,.95);
+   const pitch=eyePitch??clamp(camPitch,-1.1,1.15);
    viewPitch=lerp(viewPitch,pitch,1-Math.exp(-dt*13));
    return
  }
  // Let a deliberate look lead the turn. Resume following once the runner lines up.
  if(looking&&!guided&&!flight){
-   viewYaw=camYaw;viewPitch=clamp(camPitch,.12,1.15);
+   viewYaw=camYaw;viewPitch=clamp(camPitch,-1.1,1.15);
    if(!pl.cling&&Math.abs(angD(pl.face-viewYaw))<.035)looking=false;
    return;
  }
@@ -1465,7 +1472,9 @@ function followView(dt){
 function camera(dt){
  const tgt=[pl.p[0],pl.p[1]+2.32,pl.p[2]];followView(dt);
  camDist=touchFly()?8:7.1;fov=72;
- const cp=Math.cos(viewPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(viewPitch),Math.cos(viewYaw)*cp];
+ // Pivot the lens upward independently of the chase arm. Keep the camera above head height.
+ const armPitch=Math.max(.04,viewPitch);
+ const cp=Math.cos(armPitch),f=[Math.sin(viewYaw)*cp,-Math.sin(armPitch),Math.cos(viewYaw)*cp];
   let free=Math.max(0,sweep(tgt,[-f[0],-f[1],-f[2]],camDist,CAM_R)-.05);
   // The wide probe brushes rooftop trim. Check the actual near plane before
   // retracting, then try an elevated sightline if a wall still blocks the view.
@@ -1484,7 +1493,9 @@ function camera(dt){
   camCur=free<camCur?free:lerp(camCur,free,1-Math.exp(-dt*7));
   camP=[tgt[0]-f[0]*camCur,tgt[1]-f[1]*camCur,tgt[2]-f[2]*camCur];hideHero=camCur<.7;
   shake=0;cam.position.set(...camP);
-  cam.lookAt(camP[0]+f[0]*11,camP[1]+f[1]*11+.6,camP[2]+f[2]*11);
+  const tilt=Math.min(0,viewPitch-.04-.014);
+  if(tilt<0)cam.lookAt(camP[0]+Math.sin(viewYaw)*Math.cos(tilt),camP[1]-Math.sin(tilt),camP[2]+Math.cos(viewYaw)*Math.cos(tilt));
+  else cam.lookAt(camP[0]+f[0]*11,camP[1]+f[1]*11+.6,camP[2]+f[2]*11);
   if(dbgCam){const [d,yaw,h]=dbgCam;hideHero=false;cam.position.set(pl.p[0]+Math.sin(yaw)*d,pl.p[1]+h,pl.p[2]+Math.cos(yaw)*d);cam.lookAt(pl.p[0],pl.p[1]+1,pl.p[2])}
   if(Math.abs(cam.fov-fov)>.01){cam.fov=fov;cam.updateProjectionMatrix()}
   cam.updateMatrixWorld();VP.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)}
